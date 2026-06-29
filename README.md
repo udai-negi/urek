@@ -144,22 +144,27 @@ pnpm link
 - **Server cleanup** - The detached server stops after the last session ends when nothing is connected, or after `UREK_IDLE_TIMEOUT_MS` (default 30 minutes) with no browser or poll connections.
   Set `UREK_IDLE_TIMEOUT_MS=0` or `off` to disable idle self-shutdown.
 - **Local-first state** - Session state stays under `.urek/` in the workspace.
-- **Network binding** - The server binds to loopback (`127.0.0.1`) by default. Set `UREK_HOST` to bind elsewhere; a wildcard (`0.0.0.0` or `::`) binds every interface. Binding beyond loopback exposes an unauthenticated server that can read and serve arburekry local files to anything that can reach it, so only do so on a trusted network. Set `UREK_LINK_HOST` to control the hostname written into generated session links (defaults to the bind address, or loopback when bound to a wildcard).
+- **Network binding** - The server binds to loopback (`127.0.0.1`) by default. Set `UREK_HOST` to bind elsewhere; a wildcard (`0.0.0.0` or `::`) binds every interface. Binding beyond loopback exposes an unauthenticated server that can read and serve arbitrary local files to anything that can reach it, so only do so on a trusted network. Set `UREK_LINK_HOST` to control the hostname written into generated session links (defaults to the bind address, or loopback when bound to a wildcard).
 
 ## CLI Reference
 
-| Command                 | Description                                                                                                                                                                 |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `urek`                  | Show current sessions and usage guidance.                                                                                                                                   |
-| `urek update`           | Check for or apply the latest npm release through the AXI SDK self-updater.                                                                                                 |
-| `urek <html-file>`      | Open or resume an Urek Review session, with the open-time layout gate enabled by default.                                                                                   |
-| `urek poll <html-file>` | Long-poll until the user sends feedback, ends the session, or the browser reports fresh `layout_warnings`; leave no-timeout polls running, or re-run them if interrupted.   |
-| `urek end <html-file>`  | End a session.                                                                                                                                                              |
-| `urek stop`             | Shut down the background server.                                                                                                                                            |
-| `urek playbook [id]`    | List focused artifact guidance or show one playbook; agents must open each matching playbook before writing HTML.                                                           |
-| `urek design`           | Show the Tailwind + DaisyUI CDN fallback, content-to-playbook router, Mermaid diagram tooling, `luxury` default theme, DaisyUI `@apply` warning, and layout safety snippet. |
-| `urek setup hooks`      | Install or repair optional SessionStart hooks for Claude Code, Codex, OpenCode, and GitHub Copilot CLI; restart the agent session afterward.                                |
-| `urek server`           | Run the local Urek Review server.                                                                                                                                           |
+| Command                                   | Description                                                                                                                                                                 |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `urek`                                    | Show current sessions and usage guidance.                                                                                                                                   |
+| `urek update`                             | Check for or apply the latest npm release through the AXI SDK self-updater.                                                                                                 |
+| `urek <html-file>`                        | Open or resume a Urek Review session, with the open-time layout gate enabled by default.                                                                                    |
+| `urek poll <html-file>`                   | Long-poll until the user sends feedback, ends the session, or the browser reports fresh `layout_warnings`; leave no-timeout polls running, or re-run them if interrupted.   |
+| `urek end <html-file>`                    | End a session.                                                                                                                                                              |
+| `urek stop`                               | Shut down the background server.                                                                                                                                            |
+| `urek topic new <html-file> "Topic name"` | Create and switch to a new review topic.                                                                                                                                    |
+| `urek part new <html-file> "Part name"`   | Create and switch to a focused part inside the active topic.                                                                                                                |
+| `urek snapshot <html-file>`               | Save the current artifact as a retained version before applying feedback.                                                                                                   |
+| `urek revise <html-file>`                 | Alias for `snapshot`, used before editing an artifact in response to feedback.                                                                                              |
+| `urek review <html-file>`                 | Generate a concise Urek Review Packet after editing an artifact.                                                                                                            |
+| `urek playbook [id]`                      | List focused artifact guidance or show one playbook; agents must open each matching playbook before writing HTML.                                                           |
+| `urek design`                             | Show the Tailwind + DaisyUI CDN fallback, content-to-playbook router, Mermaid diagram tooling, `luxury` default theme, DaisyUI `@apply` warning, and layout safety snippet. |
+| `urek setup hooks`                        | Install or repair optional SessionStart hooks for Claude Code, Codex, OpenCode, and GitHub Copilot CLI; restart the agent session afterward.                                |
+| `urek server`                             | Run the local Urek Review server.                                                                                                                                           |
 
 Known playbook IDs: `diagram`, `table`, `comparison`, `plan`, `code`, `input`, `slides`.
 One artifact often combines several playbooks, such as a plan that includes a comparison and a diagram, so agents must match against each `use_when` trigger and open every matching playbook before writing HTML.

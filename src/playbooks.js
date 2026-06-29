@@ -166,7 +166,7 @@ export const PLAYBOOKS = [
     ],
     pitfalls: [
       "Do not render code as static screenshots, plain <pre> blocks, or markdown pasted into HTML.",
-      "Do not choose an arburekry default Shiki theme that clashes with the page palette or dark mode.",
+      "Do not choose an arbitrary default Shiki theme that clashes with the page palette or dark mode.",
       "Do not show huge unrelated files when a focused render range, parsed patch file, or grouped summary would be clearer.",
       "Do not separate a claim from the code lines that prove it.",
     ],
