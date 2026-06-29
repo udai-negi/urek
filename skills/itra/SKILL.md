@@ -65,6 +65,10 @@ For flows, architecture, state, or sequence diagrams, do not hand-build boxes-an
 - Unless the user specifies another location, create HTML artifacts in the current working directory under `.itra/`
 - Itra serves the html file through a local express.js server. If your html needs to reference other filesystem assets such as images, CSS, fonts, and local scripts, copy them into the same directory as the HTML file, then reference them with relative paths from that directory. Never prepend `/` to those asset paths - root paths won't work
 - Run `npx -y itra poll <html-file>` to wait for user feedback or browser-reported layout_warnings. It long-polls and stays silent until the user sends feedback, ends the session, or the real browser reports fresh layout_warnings, so leave it running - never kill it. Fix layout_warnings before involving the human. If your harness limits how long a foreground command may run, run the poll as a background task; if it gets killed or times out anyway, just re-run it - queued feedback is never lost
+- Run `npx -y itra topic new <html-file> "Topic name"` when the user wants to move the review into a new topic
+- Run `npx -y itra part new <html-file> "Part name"` when the user wants to start a new focused part inside the active topic
+- Run `npx -y itra snapshot <html-file>` before editing in response to feedback so the previous version is retained
+- Run `npx -y itra review <html-file>` after editing to generate a concise review packet before replying in the browser
 - Run `npx -y itra end <html-file>` to end a session
 - Run `npx -y itra stop` to shut down the background server (it also self-stops when idle or after the last session ends with nothing connected)
 - Run `npx -y itra playbook <playbook_id>` for focused artifact guidance. One artifact often combines several playbooks (for example a plan that includes a comparison and a diagram), so MUST open each matching playbook before writing HTML.

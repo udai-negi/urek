@@ -14,7 +14,21 @@ import { serve } from "./server.js";
 import { canonicalFile, sessionKey, SessionStore } from "./session-store.js";
 import { initDefaultTelemetry } from "./telemetry.js";
 
-const COMMANDS = new Set(["open", "poll", "end", "stop", "server", "playbook", "design", "setup"]);
+const COMMANDS = new Set([
+  "open",
+  "poll",
+  "end",
+  "stop",
+  "server",
+  "playbook",
+  "design",
+  "setup",
+  "topic",
+  "part",
+  "snapshot",
+  "revise",
+  "review",
+]);
 // SDK-reserved built-ins (e.g. `update`) must reach runAxiCli untouched; otherwise
 // the bare-arg normalization below would rewrite them into the hidden `open` command.
 const RESERVED = new Set(RESERVED_COMMANDS);
@@ -55,6 +69,11 @@ export async function run(argv) {
         poll: pollCommand,
         end: endCommand,
         stop: stopCommand,
+        topic: topicCommand,
+        part: partCommand,
+        snapshot: snapshotCommand,
+        revise: reviseCommand,
+        review: reviewCommand,
         playbook: playbookCommand,
         design: designCommand,
         setup: setupCommand,
@@ -126,6 +145,10 @@ export function createHomeOutput({ bin, sessions, includeSessions = true }) {
       "Unless the user specifies another location, create HTML artifacts in the current working directory under `.itra/`",
       "Itra serves the html file through a local express.js server. If your html needs to reference other filesystem assets such as images, CSS, fonts, and local scripts, copy them into the same directory as the HTML file, then reference them with relative paths from that directory. Never prepend `/` to those asset paths - root paths won't work",
       "Run `itra poll <html-file>` to wait for user feedback or browser-reported layout_warnings. It long-polls and stays silent until the user sends feedback, ends the session, or the real browser reports fresh layout_warnings, so leave it running - never kill it. Fix layout_warnings before involving the human. If your harness limits how long a foreground command may run, run the poll as a background task; if it gets killed or times out anyway, just re-run it - queued feedback is never lost",
+      'Run `itra topic new <html-file> "Topic name"` when the user wants to move the review into a new topic',
+      'Run `itra part new <html-file> "Part name"` when the user wants to start a new focused part inside the active topic',
+      "Run `itra snapshot <html-file>` before editing in response to feedback so the previous version is retained",
+      "Run `itra review <html-file>` after editing to generate a concise review packet before replying in the browser",
       "Run `itra end <html-file>` to end a session",
       "Run `itra stop` to shut down the background server (it also self-stops when idle or after the last session ends with nothing connected)",
       `Run \`itra playbook <playbook_id>\` for focused artifact guidance. ${PLAYBOOK_ROUTER_HELP}`,
@@ -158,6 +181,35 @@ export function createOpenOutput({ file, url, status }) {
   return {
     session: { file, url, status },
     next_step: `Do not respond to the user just yet. Now you must run \`itra poll ${file}\`. This command long-polls until the user sends feedback, ends the session, or the real browser reports layout_warnings from the in-iframe layout audit, and it stays silent the whole time - that is normal, never kill it. If layout_warnings arrive, fix overflow, clipped text, or overlapping unreadable content and re-check before involving the human. Do not pass --timeout-ms during normal agent use. If your harness limits how long a foreground command may run, run the poll as a background task and wait for it to finish; if the poll still gets killed or times out, just re-run it - queued feedback is never lost. After applying feedback, run \`itra poll ${file} --agent-reply "<message for the user>"\` without --timeout-ms to show your response in Itra Review and wait for more feedback.`,
+  };
+}
+
+export function createTopicOutput({ file, topic, part }) {
+  return {
+    session: { file, topic: topic.name, part: part.name },
+    next_step: `Topic changed to "${topic.name}" and part changed to "${part.name}". Run \`itra poll ${file}\` to keep waiting for feedback in this context.`,
+  };
+}
+
+export function createPartOutput({ file, topic, part }) {
+  return {
+    session: { file, topic: topic.name, part: part.name },
+    next_step: `Part changed to "${part.name}" inside topic "${topic.name}". Run \`itra poll ${file}\` to keep waiting for feedback in this context.`,
+  };
+}
+
+export function createSnapshotOutput({ file, version }) {
+  return {
+    session: { file, version: version.id },
+    next_step: `Version ${version.id} retained. Apply the requested changes to ${file}, then run \`itra review ${file}\` before replying in the browser.`,
+  };
+}
+
+export function createReviewOutput({ file, packet }) {
+  return {
+    session: { file, status: "reviewed" },
+    review_packet: packet.text,
+    next_step: `Run \`itra poll ${file} --agent-reply "<short review packet>"\` without --timeout-ms to show the review summary in Itra Review and keep waiting for more feedback.`,
   };
 }
 
@@ -295,7 +347,7 @@ function createFeedbackNextStep(file, layoutWarningCount) {
     layoutWarningCount > 0
       ? `${layoutWarningCount} layout warning${layoutWarningCount === 1 ? "" : "s"} detected - fix horizontal overflow, clipped text, or overlapping unreadable content in ${file}, then reload or re-open the artifact and re-check before involving the human. `
       : `Apply the requested changes to ${file}. `;
-  return `${layoutPrefix}Do not respond to the user just yet. Now you must run \`itra poll ${file} --agent-reply "<message for the user>"\` without --timeout-ms unless the user ended the session. The poll waits silently until the user sends more feedback, ends the session, or reports fresh layout_warnings - never kill it. If your harness limits how long a foreground command may run, run the poll as a background task; if it still gets killed or times out, just re-run it - queued feedback is never lost.`;
+  return `${layoutPrefix}Do not respond to the user just yet. First run \`itra snapshot ${file}\`, then edit the artifact, then run \`itra review ${file}\`. After that, run \`itra poll ${file} --agent-reply "<short review packet>"\` without --timeout-ms unless the user ended the session. The poll waits silently until the user sends more feedback, ends the session, or reports fresh layout_warnings - never kill it. If your harness limits how long a foreground command may run, run the poll as a background task; if it still gets killed or times out, just re-run it - queued feedback is never lost.`;
 }
 
 async function endCommand(args) {
@@ -351,6 +403,72 @@ async function playbookCommand(args) {
 
 async function designCommand() {
   return createDesignOutput();
+}
+
+async function topicCommand(args) {
+  const [action, file, ...nameParts] = args;
+  if (action !== "new" || !file || nameParts.length === 0) {
+    throw new AxiError("Unknown topic action", "VALIDATION_ERROR", [
+      'Run `itra topic new <html-file> "Topic name"`',
+    ]);
+  }
+  await assertHtmlFile(file);
+  const absolute = await canonicalFile(file);
+  await ensureSessionForFile(absolute);
+  const store = new SessionStore(stateFile());
+  const session = await store.findByFile(absolute);
+  const updated = await store.createTopic(session.key, nameParts.join(" "));
+  return createTopicOutput({
+    file: absolute,
+    topic: activeTopic(updated),
+    part: activePart(updated),
+  });
+}
+
+async function partCommand(args) {
+  const [action, file, ...nameParts] = args;
+  if (action !== "new" || !file || nameParts.length === 0) {
+    throw new AxiError("Unknown part action", "VALIDATION_ERROR", ['Run `itra part new <html-file> "Part name"`']);
+  }
+  await assertHtmlFile(file);
+  const absolute = await canonicalFile(file);
+  await ensureSessionForFile(absolute);
+  const store = new SessionStore(stateFile());
+  const session = await store.findByFile(absolute);
+  const updated = await store.createPart(session.key, nameParts.join(" "));
+  return createPartOutput({
+    file: absolute,
+    topic: activeTopic(updated),
+    part: activePart(updated),
+  });
+}
+
+async function snapshotCommand(args) {
+  const file = args[0];
+  if (!file) {
+    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `itra snapshot <html-file>`"]);
+  }
+  await assertHtmlFile(file);
+  const absolute = await canonicalFile(file);
+  const session = await requireSession(absolute);
+  const updated = await new SessionStore(stateFile()).snapshot(session.key);
+  return createSnapshotOutput({ file: absolute, version: activeVersion(updated) });
+}
+
+async function reviseCommand(args) {
+  return snapshotCommand(args);
+}
+
+async function reviewCommand(args) {
+  const file = args[0];
+  if (!file) {
+    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `itra review <html-file>`"]);
+  }
+  await assertHtmlFile(file);
+  const absolute = await canonicalFile(file);
+  const session = await requireSession(absolute);
+  const packet = await new SessionStore(stateFile()).createReviewPacket(session.key);
+  return createReviewOutput({ file: absolute, packet });
 }
 
 async function setupCommand(args) {
@@ -494,6 +612,35 @@ async function serverCommand(args) {
 async function visibleSessions() {
   const store = new SessionStore(stateFile());
   return (await store.listSessions()).filter((session) => session.status !== "ended");
+}
+
+async function ensureSessionForFile(file) {
+  const baseUrl = await ensureServer();
+  await postJson(`${baseUrl}/api/sessions`, { file, noGate: true });
+}
+
+async function requireSession(file) {
+  const session = await new SessionStore(stateFile()).findByFile(file);
+  if (!session) {
+    throw new AxiError("No active Itra Review session for this file", "NOT_FOUND", [
+      `Run \`itra ${file}\` first`,
+    ]);
+  }
+  return session;
+}
+
+function activeTopic(session) {
+  return (session.topics || []).find((topic) => topic.id === session.active_topic_id) || { id: "default", name: "General" };
+}
+
+function activePart(session) {
+  return (session.parts || []).find((part) => part.id === session.active_part_id) || { id: "default", name: "Main" };
+}
+
+function activeVersion(session) {
+  return (session.versions || []).find((version) => version.id === session.active_version_id) || {
+    id: session.active_version_id || "v0",
+  };
 }
 
 async function assertHtmlFile(file) {
@@ -769,13 +916,18 @@ export function getCommandHelp(command) {
   return COMMAND_HELP[command] || null;
 }
 
-const TOP_LEVEL_HELP = `itra - Itra Review AXI\n\nUsage:\n  itra\n  itra <html-file> [--no-open] [--no-gate]\n  itra poll <html-file> [--agent-reply "..."]\n  itra end <html-file>\n  itra stop\n  itra playbook [playbook_id]\n  itra design\n  itra setup hooks\n\n${DESIGN_SYSTEM_HINT}\n\nNote: poll long-polls indefinitely by default until the user sends feedback, ends the session, or the browser reports fresh layout_warnings, staying silent while it waits - never kill it. Fix layout_warnings before involving the human. Do not pass --timeout-ms during normal agent use; it is for tests and debugging only. If your harness limits how long a foreground command may run, run the poll as a background task; if it gets killed or times out anyway, just re-run it - queued feedback is never lost.\n\n`;
+const TOP_LEVEL_HELP = `itra - Itra Review AXI\n\nUsage:\n  itra\n  itra <html-file> [--no-open] [--no-gate]\n  itra poll <html-file> [--agent-reply "..."]\n  itra end <html-file>\n  itra stop\n  itra topic new <html-file> "Topic name"\n  itra part new <html-file> "Part name"\n  itra snapshot <html-file>\n  itra revise <html-file>\n  itra review <html-file>\n  itra playbook [playbook_id]\n  itra design\n  itra setup hooks\n\n${DESIGN_SYSTEM_HINT}\n\nNote: poll long-polls indefinitely by default until the user sends feedback, ends the session, or the browser reports fresh layout_warnings, staying silent while it waits - never kill it. Fix layout_warnings before involving the human. Do not pass --timeout-ms during normal agent use; it is for tests and debugging only. If your harness limits how long a foreground command may run, run the poll as a background task; if it gets killed or times out anyway, just re-run it - queued feedback is never lost.\n\n`;
 
 const COMMAND_HELP = {
   open: `Usage: itra <html-file> [--no-open] [--no-gate]\n\nOpen or resume an Itra Review session for an HTML artifact. Use --no-open when you need to ensure the server/session exists without opening another browser window. Use --no-gate to skip the open-time layout curtain for this browser open.\n`,
   poll: `Usage: itra poll <html-file> [--agent-reply "..."]\n\nThis command long-polls indefinitely for queued user prompts and browser-reported layout_warnings, then returns them to the agent. It stays silent while it waits - that is normal, never kill it. Fix layout_warnings before involving the human. Do not pass --timeout-ms during normal agent use; it is for tests and debugging only. If your harness limits how long a foreground command may run, run the poll as a background task and wait for it to finish; if it still gets killed or times out, just re-run it - queued feedback is never lost. Use --agent-reply after applying prior feedback to display your response in Itra Review before waiting again.\n`,
   end: `Usage: itra end <html-file>\n\nEnd an Itra Review session.\n`,
   stop: `Usage: itra stop [--port <port>]\n\nShut down the background Itra Review server. The server also stops itself when no browser or poll has been connected for a while (ITRA_IDLE_TIMEOUT_MS, default 30m) and immediately when the last session ends with nothing connected.\n`,
+  topic: `Usage: itra topic new <html-file> "Topic name"\n\nCreate and switch to a new review topic for an active HTML artifact session.\n`,
+  part: `Usage: itra part new <html-file> "Part name"\n\nCreate and switch to a new focused part inside the active topic for an HTML artifact session.\n`,
+  snapshot: `Usage: itra snapshot <html-file>\n\nSave the current artifact HTML as the next retained version before applying feedback.\n`,
+  revise: `Usage: itra revise <html-file>\n\nAlias for snapshot in the first production slice. Use it before editing an artifact in response to feedback.\n`,
+  review: `Usage: itra review <html-file>\n\nGenerate a concise Itra Review Packet after editing an artifact.\n`,
   playbook: `Usage: itra playbook [playbook_id]\n\nList focused artifact guidance playbooks, or show one playbook by ID. Known IDs: diagram, table, comparison, plan, code, input, slides.\n\n${PLAYBOOK_ROUTER_HELP}\n\nExamples:\n  itra playbook\n  itra playbook diagram\n  itra playbook input\n`,
   design: `Usage: itra design\n\nShow a copy-pasteable CDN snippet for Tailwind CSS browser runtime v4 + DaisyUI v5 + themes, Mermaid diagram tooling, a content-to-playbook router, an optional layout safety CSS snippet, plus technical reference for DaisyUI components. ${PLAYBOOK_ROUTER_HELP} Itra artifacts stay portable HTML. This CDN snippet is the design fallback, not the default: inspect the subject project before falling back, and paste the layout safety CSS only when useful for dense nested grid/flex layouts, badges, wide fonts, or local media. The strict priority order is: (1) if the user asked for a specific look or named design system, follow that; (2) otherwise, match the design system of the project the artifact is about, not necessarily your current working directory. If the artifact previews, proposes, or mocks a specific app's UI, use that app's own design system; (3) only when both come up empty, prefer the Itra-recommended Tailwind + DaisyUI CDN snippet over hand-writing styles unless explicitly instructed otherwise by the user.\n`,
   setup: `Usage: itra setup hooks\n\nInstall or repair agent SessionStart hooks for itra ambient context in Claude Code, Codex, OpenCode, and GitHub Copilot CLI. Restart your agent session afterward to receive the context.\n`,

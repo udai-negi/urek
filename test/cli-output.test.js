@@ -18,9 +18,13 @@ import {
   createDesignOutput,
   createHomeOutput,
   createOpenOutput,
+  createPartOutput,
   createPollOutput,
   createPlaybookOutput,
+  createReviewOutput,
   createServerSpawnOptions,
+  createSnapshotOutput,
+  createTopicOutput,
   fetchJson,
   getCommandHelp,
   normalizeArgv,
@@ -366,6 +370,52 @@ test("open output keeps the user URL in session data and next_step focused on po
   assert.doesNotMatch(output.next_step, /above 10 minutes/);
 });
 
+test("topic output reports the active topic and tells agents to poll", () => {
+  const output = createTopicOutput({
+    file: "/tmp/artifact.html",
+    topic: { id: "topic-2", name: "Landing page" },
+    part: { id: "part-2", name: "Main" },
+  });
+
+  assert.equal(output.session.file, "/tmp/artifact.html");
+  assert.equal(output.session.topic, "Landing page");
+  assert.equal(output.session.part, "Main");
+  assert.match(output.next_step, /itra poll \/tmp\/artifact\.html/);
+});
+
+test("part output reports the active part and tells agents to poll", () => {
+  const output = createPartOutput({
+    file: "/tmp/artifact.html",
+    topic: { id: "default", name: "General" },
+    part: { id: "part-2", name: "Hero" },
+  });
+
+  assert.equal(output.session.topic, "General");
+  assert.equal(output.session.part, "Hero");
+  assert.match(output.next_step, /itra poll \/tmp\/artifact\.html/);
+});
+
+test("snapshot output reports the retained version and next edit step", () => {
+  const output = createSnapshotOutput({
+    file: "/tmp/artifact.html",
+    version: { id: "v3" },
+  });
+
+  assert.equal(output.session.version, "v3");
+  assert.match(output.next_step, /Apply the requested changes/);
+  assert.match(output.next_step, /itra review \/tmp\/artifact\.html/);
+});
+
+test("review output returns a concise review packet and follow-up poll step", () => {
+  const output = createReviewOutput({
+    file: "/tmp/artifact.html",
+    packet: { text: "Itra Review Packet\nChanged:\n- Updated hero." },
+  });
+
+  assert.match(output.review_packet, /Itra Review Packet/);
+  assert.match(output.next_step, /itra poll \/tmp\/artifact\.html --agent-reply/);
+});
+
 test("poll help warns agents to leave the long poll running", () => {
   const help = getCommandHelp("poll");
 
@@ -388,9 +438,12 @@ test("feedback next step tells agents to keep polling without timeout flag", () 
   assert.equal("layout_warnings" in output, false);
   assert.match(output.next_step, /never kill it/);
   assert.match(output.next_step, /without --timeout-ms/);
+  assert.match(output.next_step, /itra snapshot \/tmp\/report\.html/);
+  assert.match(output.next_step, /itra review \/tmp\/report\.html/);
+  assert.match(output.next_step, /--agent-reply/);
   assert.match(output.next_step, /background task/);
   assert.match(output.next_step, /queued feedback is never lost/);
-  assert.match(output.next_step, /Do not respond to the user just yet\. Now you must run/);
+  assert.match(output.next_step, /Do not respond to the user just yet\. First run/);
   assert.match(output.next_step, /fresh layout_warnings/);
   assert.doesNotMatch(output.next_step, /above 10 minutes/);
 });
