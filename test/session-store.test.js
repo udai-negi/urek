@@ -6,10 +6,132 @@ import test from "node:test";
 
 import { SessionStore } from "../src/session-store.js";
 
+async function createStoreWithArtifact(prefix, filename, html = "<!doctype html><p>Hello</p>") {
+  const dir = await mkdtemp(path.join(tmpdir(), prefix));
+  const stateFile = path.join(dir, "state.json");
+  const artifact = path.join(dir, filename);
+  await writeFile(artifact, html);
+  const store = new SessionStore(stateFile);
+  const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+  return { dir, store, session, artifact };
+}
+
 function feedbackResult(result) {
   assert.equal(result.status, "feedback");
   return /** @type {{ status: string, dom_snapshot: string, prompts: any[], layout_warnings?: any[] }} */ (result);
 }
+
+test("new sessions include a default topic, part, and version context", async () => {
+  const { dir, session } = await createStoreWithArtifact("itra-store-", "topic-default.html");
+  try {
+    assert.equal(session.active_topic_id, "default");
+    assert.equal(session.active_part_id, "default");
+    assert.equal(session.active_version_id, "v0");
+    assert.deepEqual(session.topics, [{ id: "default", name: "General", created_at: session.topics[0].created_at }]);
+    assert.deepEqual(session.parts, [
+      { id: "default", topic_id: "default", name: "Main", created_at: session.parts[0].created_at },
+    ]);
+    assert.deepEqual(session.versions, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("creates and activates a new topic with a default part", async () => {
+  const { dir, store, session } = await createStoreWithArtifact("itra-store-", "topic-create.html");
+  try {
+    const updated = await store.createTopic(session.key, "Landing page");
+
+    assert.equal(updated.active_topic_id, "topic-2");
+    assert.equal(updated.active_part_id, "part-2");
+    assert.equal(updated.topics.at(-1).name, "Landing page");
+    assert.deepEqual(updated.parts.at(-1), {
+      id: "part-2",
+      topic_id: "topic-2",
+      name: "Main",
+      created_at: updated.parts.at(-1).created_at,
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("creates and activates a new part in the active topic", async () => {
+  const { dir, store, session } = await createStoreWithArtifact("itra-store-", "part-create.html");
+  try {
+    const updated = await store.createPart(session.key, "Hero");
+
+    assert.equal(updated.active_topic_id, "default");
+    assert.equal(updated.active_part_id, "part-2");
+    assert.deepEqual(updated.parts.at(-1), {
+      id: "part-2",
+      topic_id: "default",
+      name: "Hero",
+      created_at: updated.parts.at(-1).created_at,
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("queued prompts include active topic, part, and version context", async () => {
+  const { dir, store, session } = await createStoreWithArtifact("itra-store-", "feedback-context.html");
+  try {
+    await store.createPart(session.key, "Hero");
+    await store.snapshot(session.key);
+    await store.queuePrompts(session.key, {
+      prompts: [{ uid: "1", prompt: "Move this up", selector: "h1", tag: "h1", text: "Hello" }],
+    });
+
+    const first = feedbackResult(await store.takeFeedback(session.key));
+    assert.equal(first.prompts[0].topic_id, "default");
+    assert.equal(first.prompts[0].part_id, "part-2");
+    assert.equal(first.prompts[0].version_id, "v1");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("snapshot stores current artifact content as the next version", async () => {
+  const { dir, store, session } = await createStoreWithArtifact(
+    "itra-store-",
+    "snapshot.html",
+    "<!doctype html><h1>One</h1>",
+  );
+  try {
+    const updated = await store.snapshot(session.key);
+
+    assert.equal(updated.active_version_id, "v1");
+    assert.equal(updated.versions.length, 1);
+    assert.match(updated.versions[0].html, /<h1>One<\/h1>/);
+    assert.equal(updated.versions[0].topic_id, "default");
+    assert.equal(updated.versions[0].part_id, "default");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("creates a concise review packet from latest version context", async () => {
+  const { dir, store, session } = await createStoreWithArtifact(
+    "itra-store-",
+    "review.html",
+    "<!doctype html><h1>Two</h1>",
+  );
+  try {
+    await store.snapshot(session.key);
+
+    const packet = await store.createReviewPacket(session.key);
+
+    assert.match(packet.text, /Itra Review Packet/);
+    assert.match(packet.text, /Artifact: review.html/);
+    assert.match(packet.text, /Topic: General/);
+    assert.match(packet.text, /Part: Main/);
+    assert.match(packet.text, /Version: v0 -> v1/);
+    assert.match(packet.text, /Previous version retained/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test("queued prompts are returned with DOM snapshot context and then cleared", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
@@ -28,7 +150,16 @@ test("queued prompts are returned with DOM snapshot context and then cleared", a
     const first = feedbackResult(await store.takeFeedback(session.key));
     assert.equal(first.dom_snapshot, 'uid=1 h1 "Hello"');
     assert.deepEqual(first.prompts, [
-      { uid: "1", prompt: "Make this warmer", selector: "h1", tag: "h1", text: "Hello" },
+      {
+        uid: "1",
+        prompt: "Make this warmer",
+        selector: "h1",
+        tag: "h1",
+        text: "Hello",
+        topic_id: "default",
+        part_id: "default",
+        version_id: "v0",
+      },
     ]);
 
     const second = await store.takeFeedback(session.key);
@@ -63,7 +194,17 @@ test("queued text selection prompts preserve range anchors", async () => {
 
     const result = feedbackResult(await store.takeFeedback(session.key));
     assert.deepEqual(result.prompts, [
-      { uid: "", prompt: "Make this phrase punchier", selector: "p#intro", tag: "text", text: target.text, target },
+      {
+        uid: "",
+        prompt: "Make this phrase punchier",
+        selector: "p#intro",
+        tag: "text",
+        text: target.text,
+        target,
+        topic_id: "default",
+        part_id: "default",
+        version_id: "v0",
+      },
     ]);
   } finally {
     await rm(dir, { recursive: true, force: true });
