@@ -166,6 +166,20 @@ test("artifact SDK can annotate selected text ranges with stable anchors", () =>
   assert.match(js, /commonAncestorSelector/);
 });
 
+test("artifact SDK includes precise element click target metadata", () => {
+  const js = createSdkJs("abc");
+
+  assert.match(js, /function clickTarget/);
+  assert.match(js, /type:\s*["']element["']/);
+  assert.match(js, /path:\s*stablePath\(el\)/);
+  assert.match(js, /clientX/);
+  assert.match(js, /offsetX/);
+  assert.match(js, /viewport:\s*\{/);
+  assert.match(js, /scroll:\s*\{/);
+  assert.match(js, /rect:\s*rectSnapshot\(rect\)/);
+  assert.match(js, /showAnnotationCard\(event\.target, \{ event \}\)/);
+});
+
 test("annotation hover remains active while another element is selected", () => {
   const js = createSdkJs("abc");
 

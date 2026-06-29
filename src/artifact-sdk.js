@@ -152,12 +152,77 @@ export function createArtifactSdk(deriveQueueKey, isNativeInteractive = isNative
     return parts.join(" > ");
   }
 
-  function context(el) {
+  function stablePath(el) {
+    if (!el || !el.tagName) return "";
+    const parts = [];
+    let node = el;
+    while (node && node.nodeType === 1 && parts.length < 8) {
+      let part = node.tagName.toLowerCase();
+      if (node.id) {
+        part += "#" + CSS.escape(node.id);
+        parts.unshift(part);
+        break;
+      }
+      const parent = node.parentElement;
+      if (parent) {
+        const same = [...parent.children].filter((x) => x.tagName === node.tagName);
+        if (same.length > 1) part += ":nth-of-type(" + (same.indexOf(node) + 1) + ")";
+      }
+      parts.unshift(part);
+      node = parent;
+    }
+    return parts.join(" > ");
+  }
+
+  function roundedNumber(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.round(number * 10) / 10 : 0;
+  }
+
+  function rectSnapshot(rect) {
+    return {
+      left: roundedNumber(rect.left),
+      top: roundedNumber(rect.top),
+      width: roundedNumber(rect.width),
+      height: roundedNumber(rect.height),
+    };
+  }
+
+  function clickTarget(el, event) {
+    const rect = el.getBoundingClientRect();
+    const clientX = event ? roundedNumber(event.clientX) : roundedNumber(rect.left + rect.width / 2);
+    const clientY = event ? roundedNumber(event.clientY) : roundedNumber(rect.top + rect.height / 2);
+    return {
+      type: "element",
+      selector: selector(el),
+      path: stablePath(el),
+      text: (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 240),
+      click: {
+        clientX,
+        clientY,
+        offsetX: roundedNumber(clientX - rect.left),
+        offsetY: roundedNumber(clientY - rect.top),
+      },
+      viewport: {
+        width: Math.round(window.innerWidth || document.documentElement.clientWidth || 0),
+        height: Math.round(window.innerHeight || document.documentElement.clientHeight || 0),
+      },
+      scroll: {
+        x: roundedNumber(window.scrollX),
+        y: roundedNumber(window.scrollY),
+      },
+      rect: rectSnapshot(rect),
+    };
+  }
+
+  function context(el, event) {
+    const text = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 240);
     return {
       uid: uid(el),
       selector: selector(el),
       tag: (el.tagName || "").toLowerCase(),
-      text: (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 240),
+      text,
+      target: clickTarget(el, event),
     };
   }
 
@@ -666,7 +731,7 @@ export function createArtifactSdk(deriveQueueKey, isNativeInteractive = isNative
     const root = ensureShadow();
     closeCard();
 
-    const c = options.context || context(target);
+    const c = options.context || context(target, options.event);
     if (options.range) {
       highlightTextRange(options.range);
     } else {
@@ -805,7 +870,7 @@ export function createArtifactSdk(deriveQueueKey, isNativeInteractive = isNative
         ignoreNextClick = false;
         return;
       }
-      showAnnotationCard(event.target);
+      showAnnotationCard(event.target, { event });
     },
     true,
   );
