@@ -5,7 +5,7 @@ import { PLAYBOOK_ROUTER_HELP } from "./playbooks.js";
 // Kept terse and outcome-focused so it fires on "about to show something visual" intents.
 export const SKILL_DESCRIPTION =
   "Turn complex or visual agent responses into rich, reviewable HTML artifacts the user can " +
-  "annotate and send feedback on, using the lavish-axi CLI. Use when about to give a plan, " +
+  "annotate and send feedback on, using the itra CLI. Use when about to give a plan, " +
   "comparison, diagram, table, code diff, report, or anything easier to grasp visually than as prose.";
 
 function bullets(items) {
@@ -17,21 +17,21 @@ function playbookList(playbooks) {
 }
 
 function skillCommandText(text) {
-  return text.replaceAll("`lavish-axi", "`npx -y lavish-axi");
+  return text.replaceAll("`itra", "`npx -y itra");
 }
 
 /**
- * Render the installable SKILL.md for the lavish skill. The body mirrors what
- * `lavish-axi` prints with no arguments (minus live session state), while the
+ * Render the installable SKILL.md for the itra skill. The body mirrors what
+ * `itra` prints with no arguments (minus live session state), while the
  * frontmatter adds discovery metadata for Agent Skills and Hermes Agent.
  *
  * @returns {string} full SKILL.md contents including YAML frontmatter
  */
 export function createSkillMarkdown() {
-  const home = createHomeOutput({ bin: "lavish-axi", sessions: [], includeSessions: false });
+  const home = createHomeOutput({ bin: "itra", sessions: [], includeSessions: false });
 
   return `---
-name: lavish
+name: itra
 description: ${SKILL_DESCRIPTION}
 argument-hint: <what the artifact should show>
 author: Kun Chen (kunchenguid)
@@ -41,18 +41,18 @@ metadata:
     category: productivity
 ---
 
-# Lavish Editor
+# Itra Review
 
 ${skillCommandText(home.description)}
 
-You do not need lavish-axi installed globally - invoke it with \`npx -y lavish-axi <html-file>\`.
-If lavish-axi output shows a follow-up command starting with \`lavish-axi\`, run it as \`npx -y lavish-axi ...\` instead.
+You do not need itra installed globally - invoke it with \`npx -y itra <html-file>\`.
+If itra output shows a follow-up command starting with \`itra\`, run it as \`npx -y itra ...\` instead.
 
 ## Request
 
 $ARGUMENTS
 
-If the request above is non-empty, the user invoked \`/lavish\` explicitly - build an HTML artifact for that request now, following the workflow below.
+If the request above is non-empty, the user invoked \`/itra\` explicitly - build an HTML artifact for that request now, following the workflow below.
 If it is empty, infer what to visualize from the conversation.
 
 ## When to use
@@ -61,14 +61,14 @@ ${home.help[home.help.length - 1]}
 
 ## Workflow
 
-1. Create the HTML artifact (default location \`.lavish/<name>.html\` in the working directory).
-2. Run \`npx -y lavish-axi <html-file>\` to open or resume a review session in the browser.
-3. Run \`npx -y lavish-axi poll <html-file>\` to long-poll for the user's annotations, queued prompts, and browser-reported \`layout_warnings\`.
+1. Create the HTML artifact (default location \`.itra/<name>.html\` in the working directory).
+2. Run \`npx -y itra <html-file>\` to open or resume a review session in the browser.
+3. Run \`npx -y itra poll <html-file>\` to long-poll for the user's annotations, queued prompts, and browser-reported \`layout_warnings\`.
    The poll stays silent until the user acts or the real browser reports fresh layout warnings - leave it running, never kill it.
    If your harness limits how long a foreground command may run, run the poll as a background task; if it gets killed or times out anyway, just re-run it - queued feedback is never lost.
 4. If poll returns \`layout_warnings\`, fix overflow, clipped text, or overlapping unreadable content and re-check before involving the human.
 5. Apply human feedback, then poll again with \`--agent-reply "<message>"\` to reply in the browser and keep the loop going.
-6. Run \`npx -y lavish-axi end <html-file>\` when the review is finished.
+6. Run \`npx -y itra end <html-file>\` when the review is finished.
 
 ## Visual guidance
 
@@ -76,7 +76,7 @@ ${bullets(home.visual_guidance)}
 
 ## Playbooks
 
-Run \`npx -y lavish-axi playbook <id>\` for focused, detailed guidance on any of these.
+Run \`npx -y itra playbook <id>\` for focused, detailed guidance on any of these.
 ${PLAYBOOK_ROUTER_HELP}
 For flows, architecture, state, or sequence diagrams, do not hand-build boxes-and-arrows from div/flexbox; open the diagram playbook and use Mermaid unless SVG is needed for richly annotated nodes.
 

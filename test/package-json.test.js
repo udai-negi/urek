@@ -79,6 +79,6 @@ test("release workflow keeps telemetry env during npm publish prepack", async ()
 
   assert.match(
     workflow,
-    /run: npm publish --access public --provenance\n\s+if: \$\{\{ steps\.release\.outputs\.release_created \}\}\n\s+env:\n\s+LAVISH_AXI_UMAMI_HOST: https:\/\/a\.kunchenguid\.com\n\s+LAVISH_AXI_UMAMI_WEBSITE_ID: \$\{\{ vars\.LAVISH_AXI_UMAMI_WEBSITE_ID \}\}/,
+    /run: npm publish --access public --provenance\n\s+if: \$\{\{ steps\.release\.outputs\.release_created \}\}\n\s+env:\n\s+ITRA_UMAMI_HOST: https:\/\/a\.kunchenguid\.com\n\s+ITRA_UMAMI_WEBSITE_ID: \$\{\{ vars\.ITRA_UMAMI_WEBSITE_ID \}\}/,
   );
 });

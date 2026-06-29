@@ -12,7 +12,7 @@ function feedbackResult(result) {
 }
 
 test("queued prompts are returned with DOM snapshot context and then cleared", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -39,7 +39,7 @@ test("queued prompts are returned with DOM snapshot context and then cleared", a
 });
 
 test("queued text selection prompts preserve range anchors", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -71,7 +71,7 @@ test("queued text selection prompts preserve range anchors", async () => {
 });
 
 test("layout warnings are returned as feedback and then cleared", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -114,7 +114,7 @@ test("layout warnings are returned as feedback and then cleared", async () => {
 });
 
 test("reopening a session clears stale layout warnings", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -145,7 +145,7 @@ test("reopening a session clears stale layout warnings", async () => {
 });
 
 test("empty layout warning reports clear pending warnings without waking feedback", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -175,7 +175,7 @@ test("empty layout warning reports clear pending warnings without waking feedbac
 });
 
 test("ending a session makes feedback return ended", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -193,7 +193,7 @@ test("ending a session makes feedback return ended", async () => {
 });
 
 test("late layout warnings do not reopen ended sessions", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -227,7 +227,7 @@ test("late layout warnings do not reopen ended sessions", async () => {
 });
 
 test("prompts queued before ending are still delivered before the ended status", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -256,7 +256,7 @@ test("prompts queued before ending are still delivered before the ended status",
 });
 
 test("agent replies are stored in session chat history", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -277,7 +277,7 @@ test("agent replies are stored in session chat history", async () => {
 });
 
 test("freeform user prompts are stored in session chat history", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
