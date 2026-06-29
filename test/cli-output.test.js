@@ -129,15 +129,11 @@ test("home output warns agents that poll is a long poll they must not kill", () 
 test("top-level help renders static home output without dynamic sessions", async () => {
   const stateDir = await mkdtemp(`${os.tmpdir()}/itra-help-test-`);
   try {
-    const result = spawnSync(
-      process.execPath,
-      [fileURLToPath(new URL("../bin/itra.js", import.meta.url)), "--help"],
-      {
-        cwd: fileURLToPath(new URL("..", import.meta.url)),
-        encoding: "utf8",
-        env: { ...process.env, ITRA_STATE_DIR: stateDir },
-      },
-    );
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL("../bin/itra.js", import.meta.url)), "--help"], {
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      encoding: "utf8",
+      env: { ...process.env, ITRA_STATE_DIR: stateDir },
+    });
 
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.match(result.stdout, /playbooks\[7\]/);

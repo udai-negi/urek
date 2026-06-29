@@ -17,8 +17,7 @@ export function resolveTelemetryConfig(input) {
     return { enabled: false, host: "", websiteID: "" };
   }
 
-  const host =
-    String(input.env.ITRA_UMAMI_HOST || "").trim() || input.buildHost.trim() || HARDCODED_FALLBACK_HOST;
+  const host = String(input.env.ITRA_UMAMI_HOST || "").trim() || input.buildHost.trim() || HARDCODED_FALLBACK_HOST;
   return { enabled: true, host, websiteID };
 }
 

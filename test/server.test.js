@@ -1535,10 +1535,7 @@ test("SSE agent-presence stays working when resuming an open session", async () 
 test("hasLiveReloadRootOptIn detects the data attribute and meta opt-in", () => {
   assert.equal(hasLiveReloadRootOptIn("<html><body></body></html>"), false);
   assert.equal(hasLiveReloadRootOptIn(`<html data-itra-live-reload-root><body></body></html>`), true);
-  assert.equal(
-    hasLiveReloadRootOptIn(`<html><head><meta name="itra-live-reload" content="root"></head></html>`),
-    true,
-  );
+  assert.equal(hasLiveReloadRootOptIn(`<html><head><meta name="itra-live-reload" content="root"></head></html>`), true);
 });
 
 test("hasLiveReloadRootOptIn ignores commented and text data attribute mentions", () => {

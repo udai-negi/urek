@@ -2,5 +2,6 @@ dist
 node_modules
 .itra
 itra-code-review.html
+docs/superpowers/plans
 package-lock.json
 CHANGELOG.md

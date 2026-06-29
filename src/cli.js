@@ -319,9 +319,7 @@ export function startPollWaitReporter({
 
 export function createPollOutput({ file, response }) {
   if (response.status === "missing") {
-    throw new AxiError("No active Itra Review session for this file", "NOT_FOUND", [
-      `Run \`itra ${file}\` first`,
-    ]);
+    throw new AxiError("No active Itra Review session for this file", "NOT_FOUND", [`Run \`itra ${file}\` first`]);
   }
   if (response.status === "feedback") {
     const layoutWarnings = Array.isArray(response.layout_warnings) ? response.layout_warnings : [];
@@ -408,9 +406,7 @@ async function designCommand() {
 async function topicCommand(args) {
   const [action, file, ...nameParts] = args;
   if (action !== "new" || !file || nameParts.length === 0) {
-    throw new AxiError("Unknown topic action", "VALIDATION_ERROR", [
-      'Run `itra topic new <html-file> "Topic name"`',
-    ]);
+    throw new AxiError("Unknown topic action", "VALIDATION_ERROR", ['Run `itra topic new <html-file> "Topic name"`']);
   }
   await assertHtmlFile(file);
   const absolute = await canonicalFile(file);
@@ -583,9 +579,7 @@ function isManagedCopilotCliHook(entry) {
     entry &&
     typeof entry === "object" &&
     (typeof entry.bash === "string" || typeof entry.powershell === "string" || typeof entry.command === "string") &&
-    [entry.bash, entry.powershell, entry.command].some(
-      (value) => typeof value === "string" && value.includes("itra"),
-    )
+    [entry.bash, entry.powershell, entry.command].some((value) => typeof value === "string" && value.includes("itra"))
   );
 }
 
@@ -622,15 +616,15 @@ async function ensureSessionForFile(file) {
 async function requireSession(file) {
   const session = await new SessionStore(stateFile()).findByFile(file);
   if (!session) {
-    throw new AxiError("No active Itra Review session for this file", "NOT_FOUND", [
-      `Run \`itra ${file}\` first`,
-    ]);
+    throw new AxiError("No active Itra Review session for this file", "NOT_FOUND", [`Run \`itra ${file}\` first`]);
   }
   return session;
 }
 
 function activeTopic(session) {
-  return (session.topics || []).find((topic) => topic.id === session.active_topic_id) || { id: "default", name: "General" };
+  return (
+    (session.topics || []).find((topic) => topic.id === session.active_topic_id) || { id: "default", name: "General" }
+  );
 }
 
 function activePart(session) {
@@ -638,9 +632,11 @@ function activePart(session) {
 }
 
 function activeVersion(session) {
-  return (session.versions || []).find((version) => version.id === session.active_version_id) || {
-    id: session.active_version_id || "v0",
-  };
+  return (
+    (session.versions || []).find((version) => version.id === session.active_version_id) || {
+      id: session.active_version_id || "v0",
+    }
+  );
 }
 
 async function assertHtmlFile(file) {

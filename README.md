@@ -158,18 +158,18 @@ pnpm link
 
 ## CLI Reference
 
-| Command                       | Description                                                                                                                                                                 |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Command                 | Description                                                                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `itra`                  | Show current sessions and usage guidance.                                                                                                                                   |
 | `itra update`           | Check for or apply the latest npm release through the AXI SDK self-updater.                                                                                                 |
-| `itra <html-file>`      | Open or resume an Itra Review session, with the open-time layout gate enabled by default.                                                                                  |
+| `itra <html-file>`      | Open or resume an Itra Review session, with the open-time layout gate enabled by default.                                                                                   |
 | `itra poll <html-file>` | Long-poll until the user sends feedback, ends the session, or the browser reports fresh `layout_warnings`; leave no-timeout polls running, or re-run them if interrupted.   |
 | `itra end <html-file>`  | End a session.                                                                                                                                                              |
 | `itra stop`             | Shut down the background server.                                                                                                                                            |
 | `itra playbook [id]`    | List focused artifact guidance or show one playbook; agents must open each matching playbook before writing HTML.                                                           |
 | `itra design`           | Show the Tailwind + DaisyUI CDN fallback, content-to-playbook router, Mermaid diagram tooling, `luxury` default theme, DaisyUI `@apply` warning, and layout safety snippet. |
 | `itra setup hooks`      | Install or repair optional SessionStart hooks for Claude Code, Codex, OpenCode, and GitHub Copilot CLI; restart the agent session afterward.                                |
-| `itra server`           | Run the local Itra Review server.                                                                                                                                         |
+| `itra server`           | Run the local Itra Review server.                                                                                                                                           |
 
 Known playbook IDs: `diagram`, `table`, `comparison`, `plan`, `code`, `input`, `slides`.
 One artifact often combines several playbooks, such as a plan that includes a comparison and a diagram, so agents must match against each `use_when` trigger and open every matching playbook before writing HTML.
@@ -177,14 +177,14 @@ For flows, architecture, state, or sequence diagrams, open the diagram playbook 
 
 ### Flags
 
-| Command                  | Flag                  | Description                                                                                                                                                                                                                         |
-| ------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `itra <html-file>` | `--no-open`           | Ensure the server/session exists without opening another browser window.                                                                                                                                                            |
-| `itra <html-file>` | `--no-gate`           | Skip the open-time layout curtain for this browser open.                                                                                                                                                                            |
-| `itra update`      | `--check`             | Report current vs latest npm version without installing an update.                                                                                                                                                                  |
-| `itra poll`        | `--agent-reply "..."` | Show the agent's reply in the existing browser chat before polling again.                                                                                                                                                           |
-| `itra poll`        | `--timeout-ms <ms>`   | Test/debug escape hatch only; agents should normally omit it and leave the long poll running.                                                                                                                                       |
-| `itra stop`        | `--port <port>`       | Shut down a server running on a non-default port.                                                                                                                                                                                   |
+| Command            | Flag                  | Description                                                                                                                                                                                                       |
+| ------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `itra <html-file>` | `--no-open`           | Ensure the server/session exists without opening another browser window.                                                                                                                                          |
+| `itra <html-file>` | `--no-gate`           | Skip the open-time layout curtain for this browser open.                                                                                                                                                          |
+| `itra update`      | `--check`             | Report current vs latest npm version without installing an update.                                                                                                                                                |
+| `itra poll`        | `--agent-reply "..."` | Show the agent's reply in the existing browser chat before polling again.                                                                                                                                         |
+| `itra poll`        | `--timeout-ms <ms>`   | Test/debug escape hatch only; agents should normally omit it and leave the long poll running.                                                                                                                     |
+| `itra stop`        | `--port <port>`       | Shut down a server running on a non-default port.                                                                                                                                                                 |
 | `itra server`      | `--verbose`           | Log session and watcher events to stderr; can also be enabled with `ITRA_DEBUG=1`. Detached server output is appended to `~/.itra/server.log` (or `ITRA_STATE_DIR/server.log`) for startup and crash diagnostics. |
 
 ## Development

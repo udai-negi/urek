@@ -510,8 +510,7 @@ export function createArtifactSdk(deriveQueueKey, isNativeInteractive = isNative
       for (const point of points) {
         if (point.x < 0 || point.y < 0 || point.x > viewportWidth || point.y > window.innerHeight) continue;
         const top = document.elementFromPoint(point.x, point.y);
-        if (!(top instanceof Element) || top === el || el.contains(top) || top.contains(el) || isItraUi(top))
-          continue;
+        if (!(top instanceof Element) || top === el || el.contains(top) || top.contains(el) || isItraUi(top)) continue;
         if (hasIntentionalHorizontalScrollerAncestor(top)) continue;
         const elPosition = getComputedStyle(el).position;
         const topPosition = getComputedStyle(top).position;
@@ -759,12 +758,7 @@ export function createArtifactSdk(deriveQueueKey, isNativeInteractive = isNative
   document.addEventListener(
     "mouseover",
     (event) => {
-      if (
-        !annotationMode ||
-        isItraUi(event.target) ||
-        isItraAction(event.target) ||
-        isInteractiveControl(event.target)
-      )
+      if (!annotationMode || isItraUi(event.target) || isItraAction(event.target) || isInteractiveControl(event.target))
         return;
       if (event.target === selected) return;
       if (hovered && hovered !== selected) clearHighlight(hovered);
@@ -788,12 +782,7 @@ export function createArtifactSdk(deriveQueueKey, isNativeInteractive = isNative
   document.addEventListener(
     "mouseup",
     (event) => {
-      if (
-        !annotationMode ||
-        isItraUi(event.target) ||
-        isItraAction(event.target) ||
-        isInteractiveControl(event.target)
-      )
+      if (!annotationMode || isItraUi(event.target) || isItraAction(event.target) || isInteractiveControl(event.target))
         return;
 
       const c = textSelectionContext(document.getSelection());
@@ -808,12 +797,7 @@ export function createArtifactSdk(deriveQueueKey, isNativeInteractive = isNative
   document.addEventListener(
     "click",
     (event) => {
-      if (
-        !annotationMode ||
-        isItraUi(event.target) ||
-        isItraAction(event.target) ||
-        isInteractiveControl(event.target)
-      )
+      if (!annotationMode || isItraUi(event.target) || isItraAction(event.target) || isInteractiveControl(event.target))
         return;
       event.preventDefault();
       event.stopPropagation();
