@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Create the first working Itra codebase by copying the upstream Lavish implementation, rebranding it to `itra`, and adding the tested state foundation for topics, parts, versions, and review packets.
+**Goal:** Create the first working Itra codebase as an independent repo using MIT-licensed upstream implementation code as a starting point, rebranding it to `itra`, and adding the tested state foundation for topics, parts, versions, and review packets.
 
 **Architecture:** Start from the existing local CLI plus server architecture to preserve the working artifact review loop. Keep changes focused: first make the copied project build and test as Itra, then extend `SessionStore` and CLI output with Itra-specific session metadata.
 
@@ -29,7 +29,7 @@
 - `AGENTS.md`: existing project instructions.
 - `docs/superpowers/specs/2026-06-29-itra-design.md`: product design reference.
 
-## Task 1: Bootstrap The Fork
+## Task 1: Bootstrap The Independent Repo
 
 **Files:**
 - Copy from: `/private/tmp/lavish-axi-upstream`
@@ -70,7 +70,7 @@ Run:
 
 ```sh
 git -C /Users/udai.negi/itra add .
-git -C /Users/udai.negi/itra commit -m "chore: bootstrap itra fork"
+git -C /Users/udai.negi/itra commit -m "chore: bootstrap itra"
 ```
 
 Expected: initial commit succeeds.

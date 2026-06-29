@@ -3,7 +3,8 @@
 ## Purpose
 
 Itra is a local HTML artifact review tool for agent workflows.
-It starts as a fork-style derivative of `lavish-axi` and keeps the existing artifact review loop while adding better topic organization, inline feedback, version snapshots, and concise change review packets.
+It is an independent repo that uses MIT-licensed `lavish-axi` code as an implementation reference and starting point.
+It keeps the existing artifact review loop while adding better topic organization, inline feedback, version snapshots, and concise change review packets.
 
 The core loop is:
 
@@ -13,7 +14,7 @@ agent creates HTML -> user reviews visually -> user annotates or comments -> age
 
 ## Baseline
 
-Itra keeps the full existing Lavish-style feature set:
+Itra keeps the full existing local HTML artifact review feature set:
 
 - Open local HTML artifacts in a browser.
 - Render artifacts in an iframe through a local server.
@@ -39,7 +40,7 @@ Itra keeps the full existing Lavish-style feature set:
 
 ## License And Attribution
 
-The implementation will copy substantial MIT-licensed code from `lavish-axi`.
+The implementation will use substantial MIT-licensed code from `lavish-axi`.
 The repository must retain the MIT license notice and original copyright attribution.
 Itra can rename product surfaces, documentation, commands, and UI copy, but it must not remove required license attribution.
 
@@ -201,7 +202,7 @@ The UI should make inline click-to-type notes the default path while keeping exi
 
 ## Agent Automation
 
-Itra uses the same automation model as Lavish:
+Itra uses the same instruction-driven automation model:
 
 - Installable agent skill.
 - Optional session-start hooks.

@@ -3,7 +3,8 @@
 ## Project
 
 Itra is a local HTML artifact review tool for agent workflows.
-It starts as a fork-style derivative of `lavish-axi` and keeps the existing artifact review loop while adding topic organization, inline feedback, version snapshots, and concise change review packets.
+It is an independent repo that uses MIT-licensed `lavish-axi` code as an implementation reference and starting point.
+It keeps the existing artifact review loop while adding topic organization, inline feedback, version snapshots, and concise change review packets.
 
 Read the full product design before implementing or changing behavior:
 
@@ -11,8 +12,8 @@ Read the full product design before implementing or changing behavior:
 
 ## User Intent
 
-Udai wants Itra to feel like Lavish, but more refined and more useful for iterative agent collaboration.
-The product should copy the proven local HTML artifact review workflow, then add the missing structure Udai wants when reviewing agent-generated artifacts.
+Udai wants Itra to feel familiar to users of local HTML artifact review tools, but more refined and more useful for iterative agent collaboration.
+The product should keep the proven local HTML artifact review workflow, then add the missing structure Udai wants when reviewing agent-generated artifacts.
 
 The core problem to solve is that when an agent changes an artifact, the user cannot always see what changed clearly.
 Itra must make the review loop obvious:
@@ -26,7 +27,7 @@ It is focused on HTML artifact review.
 
 ## Product Baseline
 
-- Keep the existing Lavish-style HTML artifact review feature set as the baseline.
+- Keep the existing local HTML artifact review feature set as the baseline.
 - Preserve the local-only browser review model.
 - Preserve annotation, selected text feedback, side-panel messages, DOM snapshots, layout warnings, live reload, playbooks, design guidance, hooks, and long polling.
 - Preserve the agent automation model where the CLI and skill tell the agent exactly what to do next.
@@ -34,7 +35,7 @@ It is focused on HTML artifact review.
 - Use `itra` as the CLI name.
 - Use `Itra Review` as the browser title.
 - Use `.itra` and `~/.itra` for local and global state.
-- Preserve required MIT license attribution from `lavish-axi` because this project copies substantial upstream code.
+- Preserve required MIT license attribution from `lavish-axi` because this independent repo uses substantial MIT-licensed code from that project.
 
 ## Core Additions
 
