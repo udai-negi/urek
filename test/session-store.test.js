@@ -1,0 +1,302 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+import { SessionStore } from "../src/session-store.js";
+
+function feedbackResult(result) {
+  assert.equal(result.status, "feedback");
+  return /** @type {{ status: string, dom_snapshot: string, prompts: any[], layout_warnings?: any[] }} */ (result);
+}
+
+test("queued prompts are returned with DOM snapshot context and then cleared", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<h1>Hello</h1>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    await store.queuePrompts(session.key, {
+      domSnapshot: 'uid=1 h1 "Hello"',
+      prompts: [{ uid: "1", prompt: "Make this warmer", selector: "h1", tag: "h1", text: "Hello" }],
+    });
+
+    const first = feedbackResult(await store.takeFeedback(session.key));
+    assert.equal(first.dom_snapshot, 'uid=1 h1 "Hello"');
+    assert.deepEqual(first.prompts, [
+      { uid: "1", prompt: "Make this warmer", selector: "h1", tag: "h1", text: "Hello" },
+    ]);
+
+    const second = await store.takeFeedback(session.key);
+    assert.equal(second.status, "waiting");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("queued text selection prompts preserve range anchors", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<p id='intro'>Hello <strong>bright</strong> world</p>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    const target = {
+      type: "text-range",
+      text: "lo bright wo",
+      selector: "p#intro",
+      start: { selector: "p#intro", path: [0], offset: 3 },
+      end: { selector: "p#intro", path: [2], offset: 3 },
+    };
+
+    await store.queuePrompts(session.key, {
+      prompts: [
+        { uid: "", prompt: "Make this phrase punchier", selector: "p#intro", tag: "text", text: target.text, target },
+      ],
+    });
+
+    const result = feedbackResult(await store.takeFeedback(session.key));
+    assert.deepEqual(result.prompts, [
+      { uid: "", prompt: "Make this phrase punchier", selector: "p#intro", tag: "text", text: target.text, target },
+    ]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("layout warnings are returned as feedback and then cleared", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<h1>Hello</h1>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    const result = await store.recordLayoutWarnings(session.key, {
+      layout_warnings: [
+        {
+          selector: "html",
+          kind: "page-horizontal-overflow",
+          overflowPx: 24.5,
+          viewportWidth: 720,
+          severity: "error",
+        },
+      ],
+    });
+
+    assert.equal(result.changed, true);
+    assert.equal(result.hasWarnings, true);
+
+    const first = feedbackResult(await store.takeFeedback(session.key));
+    assert.deepEqual(first.prompts, []);
+    assert.deepEqual(first.layout_warnings, [
+      {
+        selector: "html",
+        kind: "page-horizontal-overflow",
+        overflowPx: 24.5,
+        viewportWidth: 720,
+        severity: "error",
+      },
+    ]);
+
+    const second = await store.takeFeedback(session.key);
+    assert.equal(second.status, "waiting");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("reopening a session clears stale layout warnings", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<h1>Hello</h1>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    await store.recordLayoutWarnings(session.key, {
+      layout_warnings: [
+        {
+          selector: "html",
+          kind: "page-horizontal-overflow",
+          overflowPx: 24,
+          viewportWidth: 720,
+          severity: "error",
+        },
+      ],
+    });
+
+    const reopened = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+
+    assert.equal(reopened.status, "open");
+    assert.deepEqual(reopened.layout_warnings, []);
+    assert.equal((await store.takeFeedback(session.key)).status, "waiting");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("empty layout warning reports clear pending warnings without waking feedback", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<h1>Hello</h1>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    await store.recordLayoutWarnings(session.key, {
+      layout_warnings: [
+        {
+          selector: "html",
+          kind: "page-horizontal-overflow",
+          overflowPx: 24,
+          viewportWidth: 720,
+          severity: "error",
+        },
+      ],
+    });
+    const cleared = await store.recordLayoutWarnings(session.key, { layout_warnings: [] });
+
+    assert.equal(cleared.changed, true);
+    assert.equal(cleared.hasWarnings, false);
+    assert.equal((await store.takeFeedback(session.key)).status, "waiting");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("ending a session makes feedback return ended", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<h1>Hello</h1>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    await store.endSession(session.key);
+
+    const result = await store.takeFeedback(session.key);
+    assert.equal(result.status, "ended");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("late layout warnings do not reopen ended sessions", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<h1>Hello</h1>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    await store.endSession(session.key);
+    await store.recordLayoutWarnings(session.key, {
+      layout_warnings: [
+        {
+          selector: "html",
+          kind: "page-horizontal-overflow",
+          overflowPx: 24,
+          viewportWidth: 720,
+          severity: "error",
+        },
+      ],
+    });
+
+    const updated = await store.findByKey(session.key);
+    assert.equal(updated.status, "ended");
+
+    const first = feedbackResult(await store.takeFeedback(session.key));
+    assert.equal(first.layout_warnings.length, 1);
+    const second = await store.takeFeedback(session.key);
+    assert.equal(second.status, "ended");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("prompts queued before ending are still delivered before the ended status", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<h1>Hello</h1>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    // "Send & end session" with no agent listening: prompts land first, then the session ends.
+    await store.queuePrompts(session.key, {
+      domSnapshot: 'uid=1 h1 "Hello"',
+      prompts: [{ uid: "", prompt: "Parting feedback", selector: "", tag: "message", text: "Freeform message" }],
+    });
+    await store.endSession(session.key);
+
+    const first = feedbackResult(await store.takeFeedback(session.key));
+    assert.equal(first.prompts.length, 1);
+    assert.equal(first.prompts[0].prompt, "Parting feedback");
+    assert.equal(first.dom_snapshot, 'uid=1 h1 "Hello"');
+
+    // Delivering the final batch must not resurrect the session.
+    const second = await store.takeFeedback(session.key);
+    assert.equal(second.status, "ended");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("agent replies are stored in session chat history", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<h1>Hello</h1>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    await store.addAgentReply(session.key, "Applied the requested changes.");
+
+    const updated = await store.findByKey(session.key);
+    assert.deepEqual(
+      updated.chat.map((item) => [item.role, item.text]),
+      [["agent", "Applied the requested changes."]],
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("freeform user prompts are stored in session chat history", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "lavish-store-"));
+  try {
+    const stateFile = path.join(dir, "state.json");
+    const artifact = path.join(dir, "artifact.html");
+    await writeFile(artifact, "<h1>Hello</h1>");
+
+    const store = new SessionStore(stateFile);
+    const session = await store.upsertSession(artifact, "http://localhost:4387/session/test");
+    await store.queuePrompts(session.key, {
+      prompts: [
+        { uid: "", prompt: "Please make this clearer", selector: "", tag: "message", text: "Freeform message" },
+      ],
+    });
+
+    const updated = await store.findByKey(session.key);
+    assert.deepEqual(
+      updated.chat.map((item) => [item.role, item.text]),
+      [["user", "Please make this clearer"]],
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
