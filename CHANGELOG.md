@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.33](https://github.com/udai-negi/itra/compare/itra-axi-v0.1.32...itra-axi-v0.1.33) (2026-06-29)
+
+
+### Features
+
+* add itra workflow commands ([353e904](https://github.com/udai-negi/itra/commit/353e904e8c26b745d1c856b6f5eea2e2a5487ee0))
+* add topic version session state ([163531a](https://github.com/udai-negi/itra/commit/163531a650ed0287cb9fc2ab8d10c9ea15671c91))
+
 ## [0.1.32](https://github.com/kunchenguid/lavish-axi/compare/lavish-axi-v0.1.31...lavish-axi-v0.1.32) (2026-06-27)
 
 

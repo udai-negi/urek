@@ -1,6 +1,6 @@
 {
   "name": "itra-axi",
-  "version": "0.1.32",
+  "version": "0.1.33",
   "packageManager": "pnpm@11.1.1",
   "description": "Itra is a local review surface for agent-made HTML artifacts.",
   "type": "module",
