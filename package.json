@@ -1,15 +1,15 @@
 {
-  "name": "itra-axi",
+  "name": "urek-axi",
   "version": "0.1.32",
   "packageManager": "pnpm@11.1.1",
-  "description": "Itra is a local review surface for agent-made HTML artifacts.",
+  "description": "Urek is a local review surface for agent-made HTML artifacts.",
   "type": "module",
   "bin": {
-    "itra": "dist/cli.mjs"
+    "urek": "dist/cli.mjs"
   },
   "files": [
     "dist",
-    "skills/itra",
+    "skills/urek",
     "LICENSE",
     "README.md"
   ],
@@ -53,17 +53,17 @@
     "html",
     "review",
     "collaboration",
-    "itra"
+    "urek"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/udai1273/itra.git"
+    "url": "git+https://github.com/udai-negi/urek.git"
   },
   "bugs": {
-    "url": "https://github.com/udai1273/itra/issues"
+    "url": "https://github.com/udai-negi/urek/issues"
   },
-  "homepage": "https://github.com/udai1273/itra#readme",
+  "homepage": "https://github.com/udai-negi/urek#readme",
   "publishConfig": {
     "access": "public"
   }

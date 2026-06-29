@@ -1,10 +1,10 @@
-# Itra Production Slice Implementation Plan
+# Urek Production Slice Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Create the first working Itra codebase as an independent repo using MIT-licensed upstream implementation code as a starting point, rebranding it to `itra`, and adding the tested state foundation for topics, parts, versions, and review packets.
+**Goal:** Create the first working Urek codebase as an independent repo using MIT-licensed upstream implementation code as a starting point, rebranding it to `urek`, and adding the tested state foundation for topics, parts, versions, and review packets.
 
-**Architecture:** Start from the existing local CLI plus server architecture to preserve the working artifact review loop. Keep changes focused: first make the copied project build and test as Itra, then extend `SessionStore` and CLI output with Itra-specific session metadata.
+**Architecture:** Start from the existing local CLI plus server architecture to preserve the working artifact review loop. Keep changes focused: first make the copied project build and test as Urek, then extend `SessionStore` and CLI output with Urek-specific session metadata.
 
 **Tech Stack:** Node.js 22+, ESM JavaScript, Express, chokidar, axi-sdk-js, node:test, ESLint, Prettier, TypeScript checkJs.
 
@@ -13,8 +13,8 @@
 ## File Structure
 
 - `package.json`: rebrand package, binary, scripts, repository metadata, and npm package name.
-- `bin/itra.js`: CLI entrypoint that imports `src/cli.js`.
-- `src/cli.js`: command names, descriptions, home output, `next_step` guidance, hooks, state paths, and Itra-specific commands.
+- `bin/urek.js`: CLI entrypoint that imports `src/cli.js`.
+- `src/cli.js`: command names, descriptions, home output, `next_step` guidance, hooks, state paths, and Urek-specific commands.
 - `src/paths.js`: port, host, state directory, and state file helpers.
 - `src/server.js`: browser title, app health name, UI labels, and later topic/part/version browser payload.
 - `src/session-store.js`: session metadata for topics, parts, versions, snapshots, and review packets.
@@ -24,34 +24,34 @@
 - `src/skill.js`: generated skill source rebrand.
 - `scripts/build.js`: binary bundle entrypoint update.
 - `scripts/build-skill.js`: skill output path update.
-- `skills/itra/SKILL.md`: generated skill after build-skill.
+- `skills/urek/SKILL.md`: generated skill after build-skill.
 - `test/*.test.js`: rebranded existing tests plus new topic, part, version, and review packet tests.
 - `AGENTS.md`: existing project instructions.
-- `docs/superpowers/specs/2026-06-29-itra-design.md`: product design reference.
+- `docs/superpowers/specs/2026-06-29-urek-design.md`: product design reference.
 
 ## Task 1: Bootstrap The Independent Repo
 
 **Files:**
-- Copy from: `/private/tmp/lavish-axi-upstream`
-- Preserve: `AGENTS.md`, `docs/superpowers/specs/2026-06-29-itra-design.md`, `docs/superpowers/plans/2026-06-29-itra-production-slice.md`
+- Copy from: the upstream MIT source checkout
+- Preserve: `AGENTS.md`, `docs/superpowers/specs/2026-06-29-urek-design.md`, `docs/superpowers/plans/2026-06-29-urek-production-slice.md`
 - Create: project files copied from upstream
 
-- [ ] **Step 1: Copy upstream files without overwriting Itra docs**
+- [ ] **Step 1: Copy upstream files without overwriting Urek docs**
 
 Run:
 
 ```sh
-rsync -a --exclude .git --exclude AGENTS.md --exclude docs /private/tmp/lavish-axi-upstream/ /Users/udai.negi/itra/
+rsync -a --exclude .git --exclude AGENTS.md --exclude docs /private/tmp/upstream-source/ /Users/udai.negi/urek/
 ```
 
-Expected: upstream source files appear in `/Users/udai.negi/itra`, while Itra instructions and docs remain.
+Expected: upstream source files appear in `/Users/udai.negi/urek`, while Urek instructions and docs remain.
 
 - [ ] **Step 2: Initialize git if needed**
 
 Run:
 
 ```sh
-git -C /Users/udai.negi/itra status --short
+git -C /Users/udai.negi/urek status --short
 ```
 
 Expected if git is not initialized: `fatal: not a git repository`.
@@ -59,7 +59,7 @@ Expected if git is not initialized: `fatal: not a git repository`.
 Run:
 
 ```sh
-git -C /Users/udai.negi/itra init
+git -C /Users/udai.negi/urek init
 ```
 
 Expected: git repository initialized.
@@ -69,8 +69,8 @@ Expected: git repository initialized.
 Run:
 
 ```sh
-git -C /Users/udai.negi/itra add .
-git -C /Users/udai.negi/itra commit -m "chore: bootstrap itra"
+git -C /Users/udai.negi/urek add .
+git -C /Users/udai.negi/urek commit -m "chore: bootstrap urek"
 ```
 
 Expected: initial commit succeeds.
@@ -79,8 +79,8 @@ Expected: initial commit succeeds.
 
 **Files:**
 - Modify: `package.json`
-- Modify: `bin/lavish-axi.js`
-- Rename: `bin/lavish-axi.js` to `bin/itra.js`
+- Modify: the upstream CLI entry file
+- Rename: the upstream CLI entry file to `bin/urek.js`
 - Modify: `scripts/build.js`
 - Modify: `test/package-json.test.js`
 
@@ -89,9 +89,9 @@ Expected: initial commit succeeds.
 Update `test/package-json.test.js` to assert:
 
 ```js
-assert.equal(packageJson.name, "itra-axi");
-assert.deepEqual(packageJson.bin, { itra: "dist/cli.mjs" });
-assert.equal(packageJson.description, "Itra is a local review surface for agent-made HTML artifacts.");
+assert.equal(packageJson.name, "urek-axi");
+assert.deepEqual(packageJson.bin, { urek: "dist/cli.mjs" });
+assert.equal(packageJson.description, "Urek is a local review surface for agent-made HTML artifacts.");
 ```
 
 Run:
@@ -100,7 +100,7 @@ Run:
 node --test test/package-json.test.js
 ```
 
-Expected: FAIL because package metadata still says `lavish-axi`.
+Expected: FAIL because package metadata still has the upstream name.
 
 - [ ] **Step 2: Rebrand package metadata**
 
@@ -108,12 +108,12 @@ Update `package.json`:
 
 ```json
 {
-  "name": "itra-axi",
-  "description": "Itra is a local review surface for agent-made HTML artifacts.",
+  "name": "urek-axi",
+  "description": "Urek is a local review surface for agent-made HTML artifacts.",
   "bin": {
-    "itra": "dist/cli.mjs"
+    "urek": "dist/cli.mjs"
   },
-  "keywords": ["axi", "agent", "cli", "html", "review", "collaboration", "itra"]
+  "keywords": ["axi", "agent", "cli", "html", "review", "collaboration", "urek"]
 }
 ```
 
@@ -121,12 +121,12 @@ Keep dependency and script structure intact.
 
 - [ ] **Step 3: Rename bin entrypoint**
 
-Rename `bin/lavish-axi.js` to `bin/itra.js`.
+Rename the upstream CLI entry file to `bin/urek.js`.
 Keep the file body as an import of `src/cli.js` and `run(process.argv.slice(2))`.
 
 - [ ] **Step 4: Update build entrypoint**
 
-Update `scripts/build.js` so esbuild reads `bin/itra.js` instead of `bin/lavish-axi.js`.
+Update `scripts/build.js` so esbuild reads `bin/urek.js`.
 
 - [ ] **Step 5: Verify package test passes**
 
@@ -144,7 +144,7 @@ Run:
 
 ```sh
 git add package.json bin scripts test/package-json.test.js
-git commit -m "chore: rebrand package as itra"
+git commit -m "chore: rebrand package as urek"
 ```
 
 Expected: commit succeeds.
@@ -164,8 +164,8 @@ Expected: commit succeeds.
 Update existing CLI output tests to expect:
 
 ```js
-assert.match(output.description, /Itra/);
-assert.match(output.help.join("\n"), /itra <html-file>/);
+assert.match(output.description, /Urek/);
+assert.match(output.help.join("\n"), /urek <html-file>/);
 ```
 
 Run:
@@ -174,7 +174,7 @@ Run:
 node --test test/cli-output.test.js
 ```
 
-Expected: FAIL because output still mentions Lavish.
+Expected: FAIL because output still mentions the upstream product name.
 
 - [ ] **Step 2: Rebrand CLI constants and guidance**
 
@@ -182,12 +182,12 @@ In `src/cli.js`, replace user-facing product strings:
 
 ```js
 const DESCRIPTION =
-  "Itra helps agents turn rich HTML artifacts into precise, versioned review surfaces. " +
-  "When a response is easier to understand visually, create an interactive HTML artifact, run `itra <html-file>`, then keep polling for user feedback with `itra poll <html-file>`.";
+  "Urek helps agents turn rich HTML artifacts into precise, versioned review surfaces. " +
+  "When a response is easier to understand visually, create an interactive HTML artifact, run `urek <html-file>`, then keep polling for user feedback with `urek poll <html-file>`.";
 ```
 
-Change command examples from `lavish-axi` to `itra`.
-Change hook marker and binary names to `itra`.
+Change command examples from the upstream CLI name to `urek`.
+Change hook marker and binary names to `urek`.
 Keep reserved command handling unchanged.
 
 - [ ] **Step 3: Rebrand server identity and browser title**
@@ -195,20 +195,20 @@ Keep reserved command handling unchanged.
 In `src/server.js`, change:
 
 ```js
-res.json({ ok: true, app: "itra", version });
+res.json({ ok: true, app: "urek", version });
 ```
 
 Change browser title to:
 
 ```html
-<title>Itra Review</title>
+<title>Urek Review</title>
 ```
 
-Change visible brand labels to Itra-oriented labels.
+Change visible brand labels to Urek-oriented labels.
 
 - [ ] **Step 4: Rebrand state paths**
 
-In `src/paths.js`, update default state directory from `.lavish-axi` to `.itra` or `~/.itra`.
+In `src/paths.js`, update default state directory to `.urek` or `~/.urek`.
 Update env var names from `LAVISH_AXI_*` only after tests account for compatibility.
 For the first production slice, keep old env vars as backwards-compatible aliases if simpler.
 
@@ -478,7 +478,7 @@ test("creates concise review packet from latest version context", async (t) => {
 
   const packet = await store.createReviewPacket(session.key);
 
-  assert.match(packet.text, /Itra Review Packet/);
+  assert.match(packet.text, /Urek Review Packet/);
   assert.match(packet.text, /Artifact: review.html/);
   assert.match(packet.text, /Topic: General/);
   assert.match(packet.text, /Part: Main/);
@@ -502,7 +502,7 @@ Add `createReviewPacket(key)` that returns:
 ```js
 {
   text: [
-    "Itra Review Packet",
+    "Urek Review Packet",
     `Artifact: ${path.basename(session.file)}`,
     `Topic: ${topicName}`,
     `Part: ${partName}`,
@@ -545,7 +545,7 @@ git commit -m "feat: add snapshots and review packets"
 
 Expected: commit succeeds.
 
-## Task 6: Add Itra CLI Commands
+## Task 6: Add Urek CLI Commands
 
 **Files:**
 - Modify: `src/cli.js`
@@ -559,12 +559,12 @@ Add tests for output creators or command helpers:
 test("topic command output reports active topic", () => {
   const output = createTopicOutput({ file: "/tmp/a.html", topic: { name: "Landing page" } });
   assert.equal(output.session.topic, "Landing page");
-  assert.match(output.next_step, /itra poll/);
+  assert.match(output.next_step, /urek poll/);
 });
 
 test("review command output returns packet text", () => {
-  const output = createReviewOutput({ file: "/tmp/a.html", packet: { text: "Itra Review Packet" } });
-  assert.match(output.review_packet, /Itra Review Packet/);
+  const output = createReviewOutput({ file: "/tmp/a.html", packet: { text: "Urek Review Packet" } });
+  assert.match(output.review_packet, /Urek Review Packet/);
 });
 ```
 
@@ -596,9 +596,9 @@ Change feedback guidance to:
 
 ```txt
 Apply the requested changes to <file>.
-First run `itra snapshot <file>`.
-After editing, run `itra review <file>`.
-Then run `itra poll <file> --agent-reply "<short review packet>"`.
+First run `urek snapshot <file>`.
+After editing, run `urek review <file>`.
+Then run `urek poll <file> --agent-reply "<short review packet>"`.
 ```
 
 - [ ] **Step 4: Verify CLI command tests pass**
@@ -617,7 +617,7 @@ Run:
 
 ```sh
 git add src/cli.js test/cli-output.test.js
-git commit -m "feat: add itra workflow commands"
+git commit -m "feat: add urek workflow commands"
 ```
 
 Expected: commit succeeds.
@@ -627,12 +627,12 @@ Expected: commit succeeds.
 **Files:**
 - Modify: `src/skill.js`
 - Modify: `scripts/build-skill.js`
-- Create: `skills/itra/SKILL.md`
+- Create: `skills/urek/SKILL.md`
 - Modify: tests as needed for rebrand
 
 - [ ] **Step 1: Rebrand skill generation tests**
 
-Update `test/skill.test.js` to expect `itra` examples and Itra wording.
+Update `test/skill.test.js` to expect `urek` examples and Urek wording.
 
 Run:
 
@@ -640,11 +640,11 @@ Run:
 node --test test/skill.test.js
 ```
 
-Expected: FAIL while skill text still says Lavish.
+Expected: FAIL while skill text still uses the upstream product name.
 
 - [ ] **Step 2: Rebrand skill source**
 
-Update `src/skill.js` and `scripts/build-skill.js` so generated skill lands in `skills/itra/SKILL.md` and uses `npx -y itra-axi`.
+Update `src/skill.js` and `scripts/build-skill.js` so generated skill lands in `skills/urek/SKILL.md` and uses `npx -y urek-axi`.
 
 - [ ] **Step 3: Build generated skill**
 
@@ -654,7 +654,7 @@ Run:
 npm run build:skill
 ```
 
-Expected: `skills/itra/SKILL.md` is created or updated.
+Expected: `skills/urek/SKILL.md` is created or updated.
 
 - [ ] **Step 4: Run full verification**
 
@@ -676,14 +676,14 @@ Run:
 
 ```sh
 git add .
-git commit -m "feat: prepare itra production slice"
+git commit -m "feat: prepare urek production slice"
 ```
 
 Expected: commit succeeds.
 
 ## Self-Review
 
-- Spec coverage: this plan covers baseline copy, Itra naming, topics, parts, versions, review packets, CLI automation, and test expectations.
+- Spec coverage: this plan covers baseline copy, Urek naming, topics, parts, versions, review packets, CLI automation, and test expectations.
 - Known gap: precise browser inline click-to-type UI is not fully implemented in this first production slice; the state and metadata foundation is prepared first.
 - Known gap: before/after browser UI is not fully implemented in this first production slice; snapshots and review packet state land first.
 - Placeholder scan: no TODO, TBD, or undefined implementation placeholders are intentionally left in task steps.

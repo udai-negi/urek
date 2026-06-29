@@ -76,7 +76,7 @@ test("server serves chrome browser behavior from a dedicated source file", async
   const html = createChromeHtml({ key: "abc", file: "/tmp/artifact.html" });
 
   assert.match(source, /chrome-client\.js/);
-  assert.match(html, /<script id="itra-session" type="application\/json">/);
+  assert.match(html, /<script id="urek-session" type="application\/json">/);
   assert.match(html, /<script src="\/chrome-client\.js"><\/script>/);
   assert.doesNotMatch(html, /<script>\s*const key=/);
 });
@@ -91,7 +91,7 @@ test("server serves chrome styles from a dedicated source file", async () => {
 });
 
 test("artifact assets resolve within the artifact directory", () => {
-  const root = path.resolve("/tmp/itra-artifact");
+  const root = path.resolve("/tmp/urek-artifact");
 
   assert.equal(resolveArtifactAsset(root, "style.css"), path.join(root, "style.css"));
   assert.equal(resolveArtifactAsset(root, "../secret.txt"), null);
@@ -107,7 +107,7 @@ test("artifact SDK uses a custom annotation card instead of browser prompts", ()
   const js = createSdkJs("abc");
 
   assert.doesNotMatch(js, /window\.prompt/);
-  assert.match(js, /itra-annotation-card/);
+  assert.match(js, /urek-annotation-card/);
   assert.match(js, /textarea/);
 });
 
@@ -117,20 +117,20 @@ test("artifact SDK script is valid JavaScript", () => {
   assert.doesNotThrow(() => new Function(js));
 });
 
-test("artifact SDK ignores Itra-owned annotation UI", () => {
+test("artifact SDK ignores Urek-owned annotation UI", () => {
   const js = createSdkJs("abc");
 
-  assert.match(js, /function isItraUi/);
-  assert.match(js, /closest\(["']\[data-itra-ui\]["']\)/);
-  assert.match(js, /data-itra-ui/);
+  assert.match(js, /function isUrekUi/);
+  assert.match(js, /closest\(["']\[data-urek-ui\]["']\)/);
+  assert.match(js, /data-urek-ui/);
 });
 
-test("artifact SDK isolates Itra annotation UI in Shadow DOM", () => {
+test("artifact SDK isolates Urek annotation UI in Shadow DOM", () => {
   const js = createSdkJs("abc");
 
   assert.match(js, /attachShadow\(\{\s*mode:\s*["']open["'],?\s*\}\)/);
   assert.match(js, /:host\{all:initial/);
-  assert.match(js, /itra-annotation-root/);
+  assert.match(js, /urek-annotation-root/);
 });
 
 test("annotation card does not block its own Queue button", () => {
@@ -177,7 +177,7 @@ test("annotation hover remains active while another element is selected", () => 
 test("annotation mode forces the artifact cursor to default", () => {
   const js = createSdkJs("abc");
 
-  assert.match(js, /itra-cursor-style/);
+  assert.match(js, /urek-cursor-style/);
   assert.match(js, /cursor:default!important/);
   assert.match(js, /setAnnotationMode\(enabled\)/);
 });
@@ -185,10 +185,10 @@ test("annotation mode forces the artifact cursor to default", () => {
 test("artifact SDK lets marked feedback controls handle their own clicks", () => {
   const js = createSdkJs("abc");
 
-  assert.match(js, /function isItraAction/);
-  assert.match(js, /closest\(["']\[data-itra-action\]["']\)/);
-  assert.match(js, /isItraAction\(event\.target\)/);
-  assert.match(js, /\[data-itra-action\],[^{}]*\[data-itra-action\] \*\{cursor:pointer!important\}/);
+  assert.match(js, /function isUrekAction/);
+  assert.match(js, /closest\(["']\[data-urek-action\]["']\)/);
+  assert.match(js, /isUrekAction\(event\.target\)/);
+  assert.match(js, /\[data-urek-action\],[^{}]*\[data-urek-action\] \*\{cursor:pointer!important\}/);
 });
 
 test("artifact SDK lets native form controls handle their own clicks", () => {
@@ -240,7 +240,7 @@ test("annotation card title renders selected tag as an html element name", () =>
   assert.match(js, /"Annotate &lt;" \+ c\.tag \+ "&gt;"/);
 });
 
-test("annotation card shadow styles use Itra design-system variables", () => {
+test("annotation card shadow styles use Urek design-system variables", () => {
   const js = createSdkJs("abc");
 
   assert.match(js, /--ink-900:#0f1115/);
@@ -269,7 +269,7 @@ test("annotate switch shows a brass track and ink knob when enabled", async () =
   assert.match(js, /annotationSwitch\.setAttribute\("aria-pressed", String\(annotation\)\)/);
 });
 
-test("chrome declares the Itra design-system tokens", async () => {
+test("chrome declares the Urek design-system tokens", async () => {
   const css = await chromeCssSource();
 
   assert.match(css, /--ink-900:#0f1115/);
@@ -290,10 +290,10 @@ test("chrome declares the Itra design-system tokens", async () => {
 test("artifact SDK uses design-token aliases for annotation highlight and shadow UI", () => {
   const js = createSdkJs("abc");
 
-  assert.match(js, /--itra-accent:#f4c95d/);
-  assert.match(js, /--itra-annotate-outline:2px solid var\(--itra-accent\)/);
-  assert.match(js, /el\.style\.outline\s*=\s*["']var\(--itra-annotate-outline,2px solid #f4c95d\)["']/);
-  assert.match(js, /el\.style\.outlineOffset\s*=\s*["']var\(--itra-annotate-offset,2px\)["']/);
+  assert.match(js, /--urek-accent:#f4c95d/);
+  assert.match(js, /--urek-annotate-outline:2px solid var\(--urek-accent\)/);
+  assert.match(js, /el\.style\.outline\s*=\s*["']var\(--urek-annotate-outline,2px solid #f4c95d\)["']/);
+  assert.match(js, /el\.style\.outlineOffset\s*=\s*["']var\(--urek-annotate-offset,2px\)["']/);
   assert.match(js, /--fg-faint:var\(--steel-300\)/);
   assert.match(js, /textarea::placeholder\{color:var\(--fg-faint\)\}/);
   assert.doesNotMatch(js, /placeholder\{color:#aeb6c6\}/);
@@ -319,7 +319,7 @@ test("chrome top bar follows the design mock wordmark and overflow menu treatmen
   const html = createChromeHtml({ key: "abc", file: "/tmp/artifact.html" });
   const css = await chromeCssSource();
 
-  assert.match(html, /class="brand-mark">Itra/);
+  assert.match(html, /class="brand-mark">Urek/);
   assert.match(html, /class="brand-support">Editor/);
   assert.match(css, /font-family:var\(--font-serif\)/);
   assert.match(css, /letter-spacing:\.18em/);
@@ -612,7 +612,7 @@ test("artifact SDK audits layout after fonts and ResizeObserver settle", () => {
 
   assert.match(js, /document\.fonts\?\.ready/);
   assert.match(js, /new ResizeObserver\(scheduleFinish\)/);
-  assert.match(js, /type:\s*["']itra:layoutWarnings["']/);
+  assert.match(js, /type:\s*["']urek:layoutWarnings["']/);
   assert.match(js, /layout_warnings/);
   assert.match(js, /page-horizontal-overflow/);
   assert.match(js, /element-scroll-overflow/);
@@ -624,10 +624,10 @@ test("artifact SDK reports its scroll position and restores it on request", () =
   const js = createSdkJs("abc");
 
   assert.match(js, /addEventListener\(\s*["']scroll["']/);
-  assert.match(js, /type:\s*["']itra:scroll["']/);
+  assert.match(js, /type:\s*["']urek:scroll["']/);
   assert.match(js, /window\.scrollX/);
   assert.match(js, /window\.scrollY/);
-  assert.match(js, /msg\.type === ["']itra:restoreScroll["']/);
+  assert.match(js, /msg\.type === ["']urek:restoreScroll["']/);
   assert.match(js, /window\.scrollTo\(/);
 });
 
@@ -635,12 +635,12 @@ test("chrome remembers the artifact scroll position across reloads", async () =>
   const js = await chromeClientSource();
 
   assert.match(js, /let lastScroll = \{ x: 0, y: 0 \}/);
-  assert.match(js, /msg\.type === ["']itra:scroll["']/);
-  assert.match(js, /type:\s*["']itra:restoreScroll["']/);
+  assert.match(js, /msg\.type === ["']urek:scroll["']/);
+  assert.match(js, /type:\s*["']urek:restoreScroll["']/);
   assert.match(js, /x:\s*lastScroll\.x,\s*y:\s*lastScroll\.y/);
 });
 
-test("chrome ignores Itra postMessages not sent by the artifact iframe", async () => {
+test("chrome ignores Urek postMessages not sent by the artifact iframe", async () => {
   const js = await chromeClientSource();
 
   assert.match(js, /event\.source\s*!==\s*frame\.contentWindow/);
@@ -658,7 +658,7 @@ test("chrome waits for the replacement server before version-driven reload", asy
 test("chrome restores queued prompts from tab storage after reload", async () => {
   const js = await chromeClientSource();
 
-  assert.match(js, /itra:queued:/);
+  assert.match(js, /urek:queued:/);
   assert.match(js, /function loadQueuedPrompts\(\)/);
   assert.match(js, /const queued = loadQueuedPrompts\(\)/);
   assert.match(js, /sessionStorage\.getItem\(queueStorageKey\)/);
@@ -694,7 +694,7 @@ test("chrome submits prompts queued during an in-flight submit", async () => {
 });
 
 test("/health reports the server version so clients can detect upgrades", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
   try {
     const res = await fetch(`http://127.0.0.1:${server.port}/health`);
@@ -708,7 +708,7 @@ test("/health reports the server version so clients can detect upgrades", async 
 });
 
 test("session URLs use the same IPv4 loopback host the server binds", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -729,7 +729,7 @@ test("session URLs use the same IPv4 loopback host the server binds", async () =
 });
 
 test("session URLs use the configured linkHost while binding to loopback", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({
@@ -755,7 +755,7 @@ test("session URLs use the configured linkHost while binding to loopback", async
 });
 
 test("session URLs can disable the layout gate for one open", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -769,7 +769,7 @@ test("session URLs can disable the layout gate for one open", async () => {
 
     assert.match(body.url, /[?&]no-gate=1/);
     const chrome = await (await fetch(body.url)).text();
-    assert.match(chrome, /<body class="itra">/);
+    assert.match(chrome, /<body class="urek">/);
     assert.match(chrome, /id="layoutGateOverlay" hidden/);
     assert.match(chrome, /"layoutGateEnabled":false/);
   } finally {
@@ -779,7 +779,7 @@ test("session URLs can disable the layout gate for one open", async () => {
 });
 
 test("serve rejects fast when the bind host is unavailable", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   try {
     await assert.rejects(
       serve({
@@ -799,8 +799,8 @@ test("serve rejects fast when the bind host is unavailable", async () => {
 });
 
 test("/artifact serves files copied under the artifact directory", async () => {
-  const parent = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
-  const dir = path.join(parent, ".itra");
+  const parent = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
+  const dir = path.join(parent, ".urek");
   const assetDir = path.join(dir, "assets");
   const artifact = path.join(dir, "artifact.html");
   await mkdir(dir);
@@ -836,7 +836,7 @@ test("/artifact serves files copied under the artifact directory", async () => {
 });
 
 test("layout warnings wake the same long-poll feedback channel as human prompts", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -891,7 +891,7 @@ test("layout warnings wake the same long-poll feedback channel as human prompts"
 });
 
 test("long-poll sends heartbeat bytes before feedback arrives", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({
@@ -938,7 +938,7 @@ test("long-poll sends heartbeat bytes before feedback arrives", async () => {
 });
 
 test("/chrome-client.js serves the extracted chrome client script", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
   try {
     const res = await fetch(`http://127.0.0.1:${server.port}/chrome-client.js`);
@@ -955,7 +955,7 @@ test("/chrome-client.js serves the extracted chrome client script", async () => 
 });
 
 test("/chrome.css serves the extracted chrome stylesheet", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
   try {
     const res = await fetch(`http://127.0.0.1:${server.port}/chrome.css`);
@@ -975,7 +975,7 @@ test("/chrome.css serves the extracted chrome stylesheet", async () => {
 });
 
 test("/design serves local Tailwind and DaisyUI artifact assets", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
   try {
     const base = `http://127.0.0.1:${server.port}`;
@@ -999,7 +999,7 @@ test("/design serves local Tailwind and DaisyUI artifact assets", async () => {
 });
 
 test("POST /shutdown stops the listener so the client can spawn a fresh server", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
   try {
     const res = await fetch(`http://127.0.0.1:${server.port}/shutdown`, { method: "POST" });
@@ -1013,13 +1013,13 @@ test("POST /shutdown stops the listener so the client can spawn a fresh server",
 
 test("resolveIdleTimeoutMs defaults, parses, and only explicit opt-outs disable", () => {
   assert.equal(resolveIdleTimeoutMs({}), 30 * 60_000);
-  assert.equal(resolveIdleTimeoutMs({ ITRA_IDLE_TIMEOUT_MS: "" }), 30 * 60_000);
-  assert.equal(resolveIdleTimeoutMs({ ITRA_IDLE_TIMEOUT_MS: "5000" }), 5000);
-  assert.equal(resolveIdleTimeoutMs({ ITRA_IDLE_TIMEOUT_MS: "0" }), null);
-  assert.equal(resolveIdleTimeoutMs({ ITRA_IDLE_TIMEOUT_MS: "off" }), null);
-  assert.equal(resolveIdleTimeoutMs({ ITRA_IDLE_TIMEOUT_MS: "-1" }), 30 * 60_000);
-  assert.equal(resolveIdleTimeoutMs({ ITRA_IDLE_TIMEOUT_MS: "30000ms" }), 30 * 60_000);
-  assert.equal(resolveIdleTimeoutMs({ ITRA_IDLE_TIMEOUT_MS: "later" }), 30 * 60_000);
+  assert.equal(resolveIdleTimeoutMs({ UREK_IDLE_TIMEOUT_MS: "" }), 30 * 60_000);
+  assert.equal(resolveIdleTimeoutMs({ UREK_IDLE_TIMEOUT_MS: "5000" }), 5000);
+  assert.equal(resolveIdleTimeoutMs({ UREK_IDLE_TIMEOUT_MS: "0" }), null);
+  assert.equal(resolveIdleTimeoutMs({ UREK_IDLE_TIMEOUT_MS: "off" }), null);
+  assert.equal(resolveIdleTimeoutMs({ UREK_IDLE_TIMEOUT_MS: "-1" }), 30 * 60_000);
+  assert.equal(resolveIdleTimeoutMs({ UREK_IDLE_TIMEOUT_MS: "30000ms" }), 30 * 60_000);
+  assert.equal(resolveIdleTimeoutMs({ UREK_IDLE_TIMEOUT_MS: "later" }), 30 * 60_000);
 });
 
 async function expectDoneWithin(server, ms) {
@@ -1035,7 +1035,7 @@ async function expectDoneWithin(server, ms) {
 }
 
 test("server shuts itself down after the idle timeout with no connections", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const server = await serve({
     port: 0,
     stateFile: path.join(dir, "state.json"),
@@ -1052,7 +1052,7 @@ test("server shuts itself down after the idle timeout with no connections", asyn
 });
 
 test("an open SSE connection keeps the server alive past the idle timeout", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({
@@ -1088,7 +1088,7 @@ test("an open SSE connection keeps the server alive past the idle timeout", asyn
 });
 
 test("ending the last open session shuts the server down", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -1113,7 +1113,7 @@ test("ending the last open session shuts the server down", async () => {
 });
 
 test("ending one of several sessions keeps the server running", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const first = path.join(dir, "first.html");
   const second = path.join(dir, "second.html");
   await writeFile(first, "<!doctype html><html><body>1</body></html>");
@@ -1144,7 +1144,7 @@ test("ending one of several sessions keeps the server running", async () => {
 });
 
 test("SSE agent-presence reflects waiting, listening, and working transitions", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await (await import("node:fs/promises")).writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -1220,7 +1220,7 @@ test("SSE agent-presence reflects waiting, listening, and working transitions", 
 });
 
 test("SSE handshake reports waiting on a fresh session that never had a poll", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await (await import("node:fs/promises")).writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -1255,7 +1255,7 @@ test("SSE handshake reports waiting on a fresh session that never had a poll", a
 });
 
 test("SSE agent-presence returns to waiting when a poll times out without feedback", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -1286,7 +1286,7 @@ test("SSE agent-presence returns to waiting when a poll times out without feedba
 });
 
 test("SSE agent-presence returns to waiting when a poll disconnects without feedback", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -1321,7 +1321,7 @@ test("SSE agent-presence returns to waiting when a poll disconnects without feed
 });
 
 test("SSE agent-presence returns to waiting when poll feedback storage fails", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   const stateFile = path.join(dir, "state.json");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
@@ -1372,7 +1372,7 @@ test("heartbeat long-poll errors close the stream without Express error handling
 });
 
 test("SSE agent-presence switches to working when poll immediately takes queued feedback", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await (await import("node:fs/promises")).writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -1447,7 +1447,7 @@ test("SSE agent-presence switches to working when poll immediately takes queued 
 });
 
 test("SSE agent-presence resets to waiting after ending and reopening a session", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -1494,7 +1494,7 @@ test("SSE agent-presence resets to waiting after ending and reopening a session"
 });
 
 test("SSE agent-presence stays working when resuming an open session", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-serve-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -1534,17 +1534,17 @@ test("SSE agent-presence stays working when resuming an open session", async () 
 
 test("hasLiveReloadRootOptIn detects the data attribute and meta opt-in", () => {
   assert.equal(hasLiveReloadRootOptIn("<html><body></body></html>"), false);
-  assert.equal(hasLiveReloadRootOptIn(`<html data-itra-live-reload-root><body></body></html>`), true);
-  assert.equal(hasLiveReloadRootOptIn(`<html><head><meta name="itra-live-reload" content="root"></head></html>`), true);
+  assert.equal(hasLiveReloadRootOptIn(`<html data-urek-live-reload-root><body></body></html>`), true);
+  assert.equal(hasLiveReloadRootOptIn(`<html><head><meta name="urek-live-reload" content="root"></head></html>`), true);
 });
 
 test("hasLiveReloadRootOptIn ignores commented and text data attribute mentions", () => {
-  assert.equal(hasLiveReloadRootOptIn(`<!-- <html data-itra-live-reload-root> -->`), false);
-  assert.equal(hasLiveReloadRootOptIn(`<html><body><code>data-itra-live-reload-root</code></body></html>`), false);
+  assert.equal(hasLiveReloadRootOptIn(`<!-- <html data-urek-live-reload-root> -->`), false);
+  assert.equal(hasLiveReloadRootOptIn(`<html><body><code>data-urek-live-reload-root</code></body></html>`), false);
 });
 
 test("resolveWatchTarget defaults to the artifact file so large sibling trees aren't scanned", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-watch-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-watch-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   try {
@@ -1556,10 +1556,10 @@ test("resolveWatchTarget defaults to the artifact file so large sibling trees ar
   }
 });
 
-test("resolveWatchTarget upgrades to the artifact directory when data-itra-live-reload-root opts in", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-watch-"));
+test("resolveWatchTarget upgrades to the artifact directory when data-urek-live-reload-root opts in", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-watch-"));
   const artifact = path.join(dir, "artifact.html");
-  await writeFile(artifact, `<!doctype html><html data-itra-live-reload-root><body></body></html>`);
+  await writeFile(artifact, `<!doctype html><html data-urek-live-reload-root><body></body></html>`);
   try {
     const target = await resolveWatchTarget({ file: artifact, key: "abc" });
     assert.equal(target.path, dir);
@@ -1572,14 +1572,14 @@ test("resolveWatchTarget upgrades to the artifact directory when data-itra-live-
 
 test("resolveWatchTarget falls back to file-only when the artifact can't be read", async () => {
   const target = await resolveWatchTarget({
-    file: path.join(tmpdir(), `itra-missing-artifact-${process.hrtime.bigint()}.html`),
+    file: path.join(tmpdir(), `urek-missing-artifact-${process.hrtime.bigint()}.html`),
     key: "abc",
   });
   assert.equal(target.scope, "file");
 });
 
 test("concurrent same-session opens create only one file watcher", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-watch-race-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-watch-race-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body>race</body></html>");
   const key = sessionKey(artifact);
@@ -1624,7 +1624,7 @@ test("concurrent same-session opens create only one file watcher", async () => {
 });
 
 test("/health and / stay responsive after opening two back-to-back sessions", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-back-to-back-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-back-to-back-"));
   const a = path.join(dir, "a.html");
   const b = path.join(dir, "b.html");
   await writeFile(a, "<!doctype html><html><body>a</body></html>");
@@ -1670,7 +1670,7 @@ test("/health and / stay responsive after opening two back-to-back sessions", as
 });
 
 test("server debug logger receives session and watcher lifecycle events", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-debug-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-debug-"));
   const artifact = path.join(dir, "artifact.html");
   await writeFile(artifact, "<!doctype html><html><body></body></html>");
   const loggedArtifact = await canonicalFile(artifact);
@@ -1728,7 +1728,7 @@ test("layout gate curtain reuses the ended overlay card styling", async () => {
   const js = await chromeClientSource();
   const css = await chromeCssSource();
 
-  assert.match(html, /<body class="itra layout-gate-active">/);
+  assert.match(html, /<body class="urek layout-gate-active">/);
   assert.match(
     html,
     /<iframe id="artifact" sandbox="allow-scripts allow-forms allow-popups allow-downloads" data-artifact-src="\/artifact\/abc\/index\.html"><\/iframe>/,
@@ -1741,7 +1741,7 @@ test("layout gate curtain reuses the ended overlay card styling", async () => {
   assert.match(css, /body\.layout-gate-active iframe#artifact\{[^}]*opacity:0/);
   assert.match(css, /\.ended-action\{[^}]*margin-top:var\(--space-8\)/);
   assert.match(js, /layoutGateAction\.onclick = \(\) => forceRevealLayoutGate\("manual"\)/);
-  assert.match(noGateHtml, /<body class="itra">/);
+  assert.match(noGateHtml, /<body class="urek">/);
   assert.match(noGateHtml, /id="layoutGateOverlay" hidden/);
   assert.match(noGateHtml, /"layoutGateEnabled":false/);
 });
@@ -1760,9 +1760,9 @@ test("annotation card queues and sends immediately on Ctrl+Enter or Cmd+Enter", 
 
   assert.match(js, /event\.ctrlKey \|\| event\.metaKey/);
   assert.match(js, /sendQueuedPrompts\(\)/);
-  assert.match(js, /class="itra-hint"/);
+  assert.match(js, /class="urek-hint"/);
   assert.match(js, /\+Enter to send now/);
-  assert.match(js, /\.itra-annotation-card \.itra-hint\{/);
+  assert.match(js, /\.urek-annotation-card \.urek-hint\{/);
 });
 
 test("chrome client chat input sends on Enter and inserts newline on Shift+Enter", async () => {

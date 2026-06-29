@@ -139,7 +139,7 @@ export class SessionStore {
     const currentVersion = session.active_version_id || "v0";
     const previousVersion = previousVersionId(currentVersion);
     const text = [
-      "Itra Review Packet",
+      "Urek Review Packet",
       `Artifact: ${path.basename(session.file)}`,
       `Topic: ${topicName}`,
       `Part: ${partName}`,

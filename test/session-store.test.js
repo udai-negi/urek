@@ -22,7 +22,7 @@ function feedbackResult(result) {
 }
 
 test("new sessions include a default topic, part, and version context", async () => {
-  const { dir, session } = await createStoreWithArtifact("itra-store-", "topic-default.html");
+  const { dir, session } = await createStoreWithArtifact("urek-store-", "topic-default.html");
   try {
     assert.equal(session.active_topic_id, "default");
     assert.equal(session.active_part_id, "default");
@@ -38,7 +38,7 @@ test("new sessions include a default topic, part, and version context", async ()
 });
 
 test("creates and activates a new topic with a default part", async () => {
-  const { dir, store, session } = await createStoreWithArtifact("itra-store-", "topic-create.html");
+  const { dir, store, session } = await createStoreWithArtifact("urek-store-", "topic-create.html");
   try {
     const updated = await store.createTopic(session.key, "Landing page");
 
@@ -57,7 +57,7 @@ test("creates and activates a new topic with a default part", async () => {
 });
 
 test("creates and activates a new part in the active topic", async () => {
-  const { dir, store, session } = await createStoreWithArtifact("itra-store-", "part-create.html");
+  const { dir, store, session } = await createStoreWithArtifact("urek-store-", "part-create.html");
   try {
     const updated = await store.createPart(session.key, "Hero");
 
@@ -75,7 +75,7 @@ test("creates and activates a new part in the active topic", async () => {
 });
 
 test("queued prompts include active topic, part, and version context", async () => {
-  const { dir, store, session } = await createStoreWithArtifact("itra-store-", "feedback-context.html");
+  const { dir, store, session } = await createStoreWithArtifact("urek-store-", "feedback-context.html");
   try {
     await store.createPart(session.key, "Hero");
     await store.snapshot(session.key);
@@ -94,7 +94,7 @@ test("queued prompts include active topic, part, and version context", async () 
 
 test("snapshot stores current artifact content as the next version", async () => {
   const { dir, store, session } = await createStoreWithArtifact(
-    "itra-store-",
+    "urek-store-",
     "snapshot.html",
     "<!doctype html><h1>One</h1>",
   );
@@ -113,7 +113,7 @@ test("snapshot stores current artifact content as the next version", async () =>
 
 test("creates a concise review packet from latest version context", async () => {
   const { dir, store, session } = await createStoreWithArtifact(
-    "itra-store-",
+    "urek-store-",
     "review.html",
     "<!doctype html><h1>Two</h1>",
   );
@@ -122,7 +122,7 @@ test("creates a concise review packet from latest version context", async () => 
 
     const packet = await store.createReviewPacket(session.key);
 
-    assert.match(packet.text, /Itra Review Packet/);
+    assert.match(packet.text, /Urek Review Packet/);
     assert.match(packet.text, /Artifact: review.html/);
     assert.match(packet.text, /Topic: General/);
     assert.match(packet.text, /Part: Main/);
@@ -134,7 +134,7 @@ test("creates a concise review packet from latest version context", async () => 
 });
 
 test("queued prompts are returned with DOM snapshot context and then cleared", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -170,7 +170,7 @@ test("queued prompts are returned with DOM snapshot context and then cleared", a
 });
 
 test("queued text selection prompts preserve range anchors", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -212,7 +212,7 @@ test("queued text selection prompts preserve range anchors", async () => {
 });
 
 test("layout warnings are returned as feedback and then cleared", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -255,7 +255,7 @@ test("layout warnings are returned as feedback and then cleared", async () => {
 });
 
 test("reopening a session clears stale layout warnings", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -286,7 +286,7 @@ test("reopening a session clears stale layout warnings", async () => {
 });
 
 test("empty layout warning reports clear pending warnings without waking feedback", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -316,7 +316,7 @@ test("empty layout warning reports clear pending warnings without waking feedbac
 });
 
 test("ending a session makes feedback return ended", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -334,7 +334,7 @@ test("ending a session makes feedback return ended", async () => {
 });
 
 test("late layout warnings do not reopen ended sessions", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -368,7 +368,7 @@ test("late layout warnings do not reopen ended sessions", async () => {
 });
 
 test("prompts queued before ending are still delivered before the ended status", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -397,7 +397,7 @@ test("prompts queued before ending are still delivered before the ended status",
 });
 
 test("agent replies are stored in session chat history", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");
@@ -418,7 +418,7 @@ test("agent replies are stored in session chat history", async () => {
 });
 
 test("freeform user prompts are stored in session chat history", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "itra-store-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-store-"));
   try {
     const stateFile = path.join(dir, "state.json");
     const artifact = path.join(dir, "artifact.html");

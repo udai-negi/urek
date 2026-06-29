@@ -1,32 +1,31 @@
-const HARDCODED_FALLBACK_HOST = "https://a.kunchenguid.com";
 const UMAMI_PATH = "/api/send";
 const DEFAULT_HOSTNAME = "cli";
-const DEFAULT_TITLE = "Itra Review CLI";
+const DEFAULT_TITLE = "Urek Review CLI";
 const DEFAULT_REQUEST_TIMEOUT_MS = 1_000;
 
 export function resolveTelemetryConfig(input) {
-  const optOut = String(input.env.ITRA_TELEMETRY || "")
+  const optOut = String(input.env.UREK_TELEMETRY || "")
     .trim()
     .toLowerCase();
   if (optOut === "0" || optOut === "false" || optOut === "off") {
     return { enabled: false, host: "", websiteID: "" };
   }
 
-  const websiteID = String(input.env.ITRA_UMAMI_WEBSITE_ID || "").trim() || input.buildWebsiteID.trim();
+  const websiteID = String(input.env.UREK_UMAMI_WEBSITE_ID || "").trim() || input.buildWebsiteID.trim();
   if (!websiteID) {
     return { enabled: false, host: "", websiteID: "" };
   }
 
-  const host = String(input.env.ITRA_UMAMI_HOST || "").trim() || input.buildHost.trim() || HARDCODED_FALLBACK_HOST;
+  const host = String(input.env.UREK_UMAMI_HOST || "").trim() || input.buildHost.trim();
   return { enabled: true, host, websiteID };
 }
 
 export function getBuildTimeUmamiHost() {
-  return process.env.ITRA_BUILD_UMAMI_HOST || "";
+  return process.env.UREK_BUILD_UMAMI_HOST || "";
 }
 
 export function getBuildTimeUmamiWebsiteID() {
-  return process.env.ITRA_BUILD_UMAMI_WEBSITE_ID || "";
+  return process.env.UREK_BUILD_UMAMI_WEBSITE_ID || "";
 }
 
 export function createTelemetryClient(config) {

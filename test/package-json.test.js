@@ -18,7 +18,7 @@ test("check script runs all verification commands", async () => {
 
 test("installable skill stays in sync with the no-args home output", async () => {
   const { createSkillMarkdown } = await import("../src/skill.js");
-  const committed = await readFile(new URL("../skills/itra/SKILL.md", import.meta.url), "utf8");
+  const committed = await readFile(new URL("../skills/urek/SKILL.md", import.meta.url), "utf8");
 
   assert.equal(committed, createSkillMarkdown(), "run `npm run build:skill` and commit the result");
 });
@@ -26,15 +26,15 @@ test("installable skill stays in sync with the no-args home output", async () =>
 test("published package includes the installable skill", async () => {
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
-  assert.ok(packageJson.files.includes("skills/itra"));
+  assert.ok(packageJson.files.includes("skills/urek"));
 });
 
-test("package metadata is branded for Itra", async () => {
+test("package metadata is branded for Urek", async () => {
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
-  assert.equal(packageJson.name, "itra-axi");
-  assert.deepEqual(packageJson.bin, { itra: "dist/cli.mjs" });
-  assert.equal(packageJson.description, "Itra is a local review surface for agent-made HTML artifacts.");
+  assert.equal(packageJson.name, "urek-axi");
+  assert.deepEqual(packageJson.bin, { urek: "dist/cli.mjs" });
+  assert.equal(packageJson.description, "Urek is a local review surface for agent-made HTML artifacts.");
 });
 
 test("build copies local design assets for published artifact injection", async () => {
@@ -48,9 +48,9 @@ test("build copies local design assets for published artifact injection", async 
 test("package metadata matches the GitHub repository used for npm provenance", async () => {
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
-  assert.equal(packageJson.repository.url, "git+https://github.com/udai1273/itra.git");
-  assert.equal(packageJson.bugs.url, "https://github.com/udai1273/itra/issues");
-  assert.equal(packageJson.homepage, "https://github.com/udai1273/itra#readme");
+  assert.equal(packageJson.repository.url, "git+https://github.com/udai-negi/urek.git");
+  assert.equal(packageJson.bugs.url, "https://github.com/udai-negi/urek/issues");
+  assert.equal(packageJson.homepage, "https://github.com/udai-negi/urek#readme");
 });
 
 test("pnpm lock root importer matches the publish manifest", async () => {
@@ -79,6 +79,6 @@ test("release workflow keeps telemetry env during npm publish prepack", async ()
 
   assert.match(
     workflow,
-    /run: npm publish --access public --provenance\n\s+if: \$\{\{ steps\.release\.outputs\.release_created \}\}\n\s+env:\n\s+ITRA_UMAMI_HOST: https:\/\/a\.kunchenguid\.com\n\s+ITRA_UMAMI_WEBSITE_ID: \$\{\{ vars\.ITRA_UMAMI_WEBSITE_ID \}\}/,
+    /run: npm publish --access public --provenance\n\s+if: \$\{\{ steps\.release\.outputs\.release_created \}\}\n\s+env:\n\s+UREK_UMAMI_HOST: \$\{\{ vars\.UREK_UMAMI_HOST \}\}\n\s+UREK_UMAMI_WEBSITE_ID: \$\{\{ vars\.UREK_UMAMI_WEBSITE_ID \}\}/,
   );
 });

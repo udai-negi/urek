@@ -5,16 +5,16 @@ import { createHomeOutput } from "../src/cli.js";
 import { SKILL_DESCRIPTION, createSkillMarkdown } from "../src/skill.js";
 
 function skillCommandText(text) {
-  return text.replaceAll("`itra", "`npx -y itra");
+  return text.replaceAll("`urek", "`npx -y urek-axi");
 }
 
-test("createSkillMarkdown emits valid frontmatter naming the itra skill", () => {
+test("createSkillMarkdown emits valid frontmatter naming the urek skill", () => {
   const md = createSkillMarkdown();
   assert.ok(md.startsWith("---\n"), "starts with frontmatter fence");
   const end = md.indexOf("\n---\n", 4);
   assert.ok(end > 0, "frontmatter is closed");
   const frontmatter = md.slice(4, end);
-  assert.match(frontmatter, /^name: itra$/m);
+  assert.match(frontmatter, /^name: urek$/m);
   assert.match(frontmatter, /^description: /m);
   assert.match(frontmatter, /^argument-hint: /m);
   assert.ok(frontmatter.includes(SKILL_DESCRIPTION), "frontmatter carries the skill description");
@@ -24,12 +24,12 @@ test("createSkillMarkdown emits Hermes Agent metadata in frontmatter", () => {
   const md = createSkillMarkdown();
   const frontmatter = md.slice(4, md.indexOf("\n---\n", 4));
 
-  assert.match(frontmatter, /^author: Kun Chen \(kunchenguid\)$/m);
+  assert.match(frontmatter, /^author: Udai Raj Singh Negi$/m);
   assert.match(frontmatter, /^metadata:\n {2}hermes:\n {4}tags: \[[^\]]+\]\n {4}category: \S+$/m);
   assert.doesNotMatch(frontmatter, /^version:/m, "version is omitted to avoid release churn");
 });
 
-test("createSkillMarkdown handles explicit /itra invocation arguments", () => {
+test("createSkillMarkdown handles explicit /urek invocation arguments", () => {
   const md = createSkillMarkdown();
   const body = md.slice(md.indexOf("\n---\n", 4) + 5);
 
@@ -39,7 +39,7 @@ test("createSkillMarkdown handles explicit /itra invocation arguments", () => {
 
 test("createSkillMarkdown mirrors the no-args home output", () => {
   const md = createSkillMarkdown();
-  const home = createHomeOutput({ bin: "itra", sessions: [], includeSessions: false });
+  const home = createHomeOutput({ bin: "urek", sessions: [], includeSessions: false });
 
   assert.ok(md.includes(skillCommandText(home.description)), "includes the product description");
 
@@ -81,9 +81,9 @@ test("createSkillMarkdown omits setup hooks guidance", () => {
 test("createSkillMarkdown uses non-interactive npx commands", () => {
   const md = createSkillMarkdown();
 
-  assert.match(md, /`npx -y itra <html-file>`/);
-  assert.match(md, /If itra output shows a follow-up command starting with `itra`/);
-  assert.match(md, /run it as `npx -y itra/);
-  assert.doesNotMatch(md, /`npx itra/);
-  assert.doesNotMatch(md, /Run `itra/);
+  assert.match(md, /`npx -y urek-axi <html-file>`/);
+  assert.match(md, /If urek output shows a follow-up command starting with `urek`/);
+  assert.match(md, /run it as `npx -y urek-axi/);
+  assert.doesNotMatch(md, /`npx urek/);
+  assert.doesNotMatch(md, /Run `urek/);
 });

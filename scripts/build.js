@@ -7,7 +7,7 @@ const packageJson = JSON.parse(await readFile(new URL("../package.json", import.
 await mkdir("dist", { recursive: true });
 
 await esbuild.build({
-  entryPoints: ["bin/itra.js"],
+  entryPoints: ["bin/urek.js"],
   outfile: "dist/cli.mjs",
   bundle: true,
   packages: "external",
@@ -15,9 +15,9 @@ await esbuild.build({
   format: "esm",
   target: "node22",
   define: {
-    "process.env.ITRA_BUILD_UMAMI_HOST": JSON.stringify(process.env.ITRA_UMAMI_HOST || ""),
-    "process.env.ITRA_BUILD_UMAMI_WEBSITE_ID": JSON.stringify(process.env.ITRA_UMAMI_WEBSITE_ID || ""),
-    "process.env.ITRA_BUILD_VERSION": JSON.stringify(packageJson.version),
+    "process.env.UREK_BUILD_UMAMI_HOST": JSON.stringify(process.env.UREK_UMAMI_HOST || ""),
+    "process.env.UREK_BUILD_UMAMI_WEBSITE_ID": JSON.stringify(process.env.UREK_UMAMI_WEBSITE_ID || ""),
+    "process.env.UREK_BUILD_VERSION": JSON.stringify(packageJson.version),
   },
 });
 

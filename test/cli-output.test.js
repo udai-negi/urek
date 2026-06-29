@@ -49,7 +49,7 @@ import { serve } from "../src/server.js";
 function setupHooksEnv(homeDir, stateDir) {
   // eslint-disable-next-line no-unused-vars
   const { COPILOT_HOME, ...env } = process.env;
-  return { ...env, HOME: homeDir, ITRA_STATE_DIR: stateDir };
+  return { ...env, HOME: homeDir, UREK_STATE_DIR: stateDir };
 }
 
 test("CLI version tracks package.json so release-please bumps reach the published binary", async () => {
@@ -57,13 +57,13 @@ test("CLI version tracks package.json so release-please bumps reach the publishe
   assert.equal(VERSION, packageJson.version);
 });
 
-test("home output teaches agents when and how to use Itra Review", () => {
-  const output = createHomeOutput({ bin: `${os.homedir()}/.local/bin/itra`, sessions: [] });
+test("home output teaches agents when and how to use Urek Review", () => {
+  const output = createHomeOutput({ bin: `${os.homedir()}/.local/bin/urek`, sessions: [] });
 
-  assert.equal(output.bin, "~/.local/bin/itra");
-  assert.match(output.description, /Itra Review/);
+  assert.equal(output.bin, "~/.local/bin/urek");
+  assert.match(output.description, /Urek Review/);
   assert.match(output.description, /complex response/);
-  assert.match(output.description, /consider using Itra Review/);
+  assert.match(output.description, /consider using Urek Review/);
   assert.match(output.description, /First generate an interactive HTML artifact/);
   assert.deepEqual(output.sessions, []);
   assert.equal("use_cases" in output, false);
@@ -82,9 +82,9 @@ test("home output teaches agents when and how to use Itra Review", () => {
     output.playbooks.find((item) => item.id === "input")?.use_when,
     "Must be used when the agent needs to collect user input on decisions, choices, preferences, triage, scope, or other structured feedback from within the artifact",
   );
-  assert.ok(output.help.some((item) => item.includes("itra <html-file>")));
-  assert.ok(output.help.some((item) => item.includes("`.itra/`")));
-  assert.ok(output.help.some((item) => item.includes("itra playbook <playbook_id>")));
+  assert.ok(output.help.some((item) => item.includes("urek <html-file>")));
+  assert.ok(output.help.some((item) => item.includes("`.urek/`")));
+  assert.ok(output.help.some((item) => item.includes("urek playbook <playbook_id>")));
   assert.ok(output.help.some((item) => item.includes("combines several playbooks")));
   assert.ok(output.help.some((item) => item.includes("MUST open each matching playbook")));
   assert.ok(output.help.some((item) => item.includes("reference other filesystem assets")));
@@ -92,7 +92,7 @@ test("home output teaches agents when and how to use Itra Review", () => {
   assert.ok(output.help.some((item) => item.includes("does not auto-inject")));
   assert.ok(output.help.some((item) => item.includes("portable")));
   assert.ok(output.help.some((item) => item.includes("Tailwind CSS browser runtime v4")));
-  assert.ok(output.help.some((item) => item.includes("itra design")));
+  assert.ok(output.help.some((item) => item.includes("urek design")));
   assert.ok(output.help.some((item) => /prefer.*CDN snippet.*hand-writing styles/i.test(item)));
   assert.ok(output.help.some((item) => /unless.*explicitly instructed/i.test(item)));
   assert.ok(output.help.some((item) => /priority order/i.test(item)));
@@ -107,14 +107,14 @@ test("home output teaches agents when and how to use Itra Review", () => {
   assert.ok(output.help.some((item) => /only when both steps come up empty/i.test(item)));
   assert.ok(output.help.some((item) => /state which of the three design sources/i.test(item)));
   assert.ok(!output.help.some((item) => /inspect the current project/i.test(item)));
-  assert.ok(!output.help.some((item) => item.includes('<meta name="itra-design" content="off">')));
+  assert.ok(!output.help.some((item) => item.includes('<meta name="urek-design" content="off">')));
   assert.ok(!output.help.some((item) => item.includes("Known IDs")));
   assert.ok(output.help.some((item) => item.includes("technical plan")));
 });
 
 test("home output warns agents that poll is a long poll they must not kill", () => {
-  const output = createHomeOutput({ bin: "itra", sessions: [] });
-  const pollHelp = output.help.find((item) => item.includes("itra poll <html-file>"));
+  const output = createHomeOutput({ bin: "urek", sessions: [] });
+  const pollHelp = output.help.find((item) => item.includes("urek poll <html-file>"));
 
   assert.ok(pollHelp, "home help mentions the poll command");
   assert.match(pollHelp, /long-poll/);
@@ -127,21 +127,21 @@ test("home output warns agents that poll is a long poll they must not kill", () 
 });
 
 test("top-level help renders static home output without dynamic sessions", async () => {
-  const stateDir = await mkdtemp(`${os.tmpdir()}/itra-help-test-`);
+  const stateDir = await mkdtemp(`${os.tmpdir()}/urek-help-test-`);
   try {
-    const result = spawnSync(process.execPath, [fileURLToPath(new URL("../bin/itra.js", import.meta.url)), "--help"], {
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL("../bin/urek.js", import.meta.url)), "--help"], {
       cwd: fileURLToPath(new URL("..", import.meta.url)),
       encoding: "utf8",
-      env: { ...process.env, ITRA_STATE_DIR: stateDir },
+      env: { ...process.env, UREK_STATE_DIR: stateDir },
     });
 
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.match(result.stdout, /playbooks\[7\]/);
-    assert.match(result.stdout, /itra playbook <playbook_id>/);
+    assert.match(result.stdout, /urek playbook <playbook_id>/);
     assert.match(result.stdout, /reference other filesystem assets/);
     assert.match(result.stdout, /same directory as the HTML file/);
     assert.match(result.stdout, /Tailwind CSS browser runtime v4/);
-    assert.match(result.stdout, /itra design/);
+    assert.match(result.stdout, /urek design/);
     assert.match(result.stdout, /does not auto-inject/);
     assert.match(result.stdout, /prefer.*CDN snippet.*hand-writing styles/i);
     assert.match(result.stdout, /unless.*explicitly instructed/i);
@@ -155,7 +155,7 @@ test("top-level help renders static home output without dynamic sessions", async
     assert.match(result.stdout, /never kill it/);
     assert.match(result.stdout, /queued feedback is never lost/);
     assert.doesNotMatch(result.stdout, /above 10 minutes/);
-    assert.doesNotMatch(result.stdout, /itra-design/);
+    assert.doesNotMatch(result.stdout, /urek-design/);
     assert.doesNotMatch(result.stdout, /sessions\[/);
     assert.doesNotMatch(result.stdout, /Known IDs/);
   } finally {
@@ -260,7 +260,7 @@ test("playbook index output lists known playbooks with concise descriptions", ()
     "Must be used when the agent needs to collect user input on decisions, choices, preferences, triage, scope, or other structured feedback from within the artifact",
   );
   assert.ok(output.playbooks.every((playbook) => playbook.use_when.length > 20));
-  assert.ok(output.help.some((item) => item.includes("itra playbook <playbook_id>")));
+  assert.ok(output.help.some((item) => item.includes("urek playbook <playbook_id>")));
   assert.ok(output.help.some((item) => item.includes("combines several playbooks")));
   assert.ok(output.help.some((item) => item.includes("MUST open each matching playbook")));
 });
@@ -274,7 +274,7 @@ test("diagram playbook names the hand-built flow anti-pattern", () => {
   assert.ok(output.playbook.pitfalls.some((item) => /does not auto-route edges/i.test(item)));
 });
 
-test("playbook detail output returns focused Itra-native guidance", () => {
+test("playbook detail output returns focused Urek-native guidance", () => {
   const output = createPlaybookOutput(["input"]);
 
   assert.equal(output.playbook.id, "input");
@@ -285,14 +285,14 @@ test("playbook detail output returns focused Itra-native guidance", () => {
   assert.ok(output.playbook.design_rules.some((item) => item.includes("queuePrompt")));
   assert.ok(output.playbook.design_rules.some((item) => item.includes("per-question form submit")));
   assert.ok(output.playbook.design_rules.some((item) => item.includes("radio change handlers")));
-  assert.ok(output.playbook.design_rules.some((item) => item.includes("data-itra-action")));
-  assert.ok(output.playbook.design_rules.some((item) => item.includes("data-itra-question")));
+  assert.ok(output.playbook.design_rules.some((item) => item.includes("data-urek-action")));
+  assert.ok(output.playbook.design_rules.some((item) => item.includes("data-urek-question")));
   assert.ok(output.playbook.design_rules.some((item) => item.includes("queueKey")));
-  assert.ok(output.playbook.itra_notes.some((item) => item.includes("window.itra.queuePrompt")));
-  assert.ok(output.playbook.itra_notes.some((item) => item.includes("onsubmit")));
+  assert.ok(output.playbook.urek_notes.some((item) => item.includes("window.urek.queuePrompt")));
+  assert.ok(output.playbook.urek_notes.some((item) => item.includes("onsubmit")));
   assert.ok(output.playbook.pitfalls.some((item) => item.includes("unclear")));
   assert.ok(output.playbook.pitfalls.some((item) => item.includes("radio change")));
-  assert.ok(output.playbook.itra_notes.some((item) => item.includes("Itra")));
+  assert.ok(output.playbook.urek_notes.some((item) => item.includes("Urek")));
 });
 
 test("code playbook detail output requires verified @pierre/diffs rendering", () => {
@@ -323,7 +323,7 @@ test("unknown playbook ids produce an actionable validation error", () => {
       assert.ok(error instanceof AxiError);
       assert.equal(error.code, "VALIDATION_ERROR");
       assert.match(error.message, /Unknown playbook/);
-      assert.ok(error.suggestions.some((item) => item.includes("itra playbook")));
+      assert.ok(error.suggestions.some((item) => item.includes("urek playbook")));
       return true;
     },
   );
@@ -331,12 +331,12 @@ test("unknown playbook ids produce an actionable validation error", () => {
 
 test("home directory collapse tolerates Windows mixed separators", () => {
   assert.equal(
-    collapseHomeDirectory("C:\\Users\\runneradmin/.local/bin/itra", "C:\\Users\\runneradmin"),
-    "~/.local/bin/itra",
+    collapseHomeDirectory("C:\\Users\\runneradmin/.local/bin/urek", "C:\\Users\\runneradmin"),
+    "~/.local/bin/urek",
   );
   assert.equal(
-    collapseHomeDirectory("C:\\Users\\runneradmin\\.local\\bin\\itra", "C:\\Users\\runneradmin"),
-    "~/.local/bin/itra",
+    collapseHomeDirectory("C:\\Users\\runneradmin\\.local\\bin\\urek", "C:\\Users\\runneradmin"),
+    "~/.local/bin/urek",
   );
 });
 
@@ -354,7 +354,7 @@ test("open output keeps the user URL in session data and next_step focused on po
   assert.doesNotMatch(output.next_step, /Tell the user/i);
   assert.doesNotMatch(output.next_step, /http:\/\/localhost:4387\/session\/abc123/);
   assert.match(output.next_step, /Do not respond to the user just yet\. Now you must run/);
-  assert.match(output.next_step, /itra poll \/tmp\/artifact\.html/);
+  assert.match(output.next_step, /urek poll \/tmp\/artifact\.html/);
   assert.match(output.next_step, /long-polls until/);
   assert.match(output.next_step, /layout_warnings/);
   assert.match(output.next_step, /in-iframe layout audit/);
@@ -376,7 +376,7 @@ test("topic output reports the active topic and tells agents to poll", () => {
   assert.equal(output.session.file, "/tmp/artifact.html");
   assert.equal(output.session.topic, "Landing page");
   assert.equal(output.session.part, "Main");
-  assert.match(output.next_step, /itra poll \/tmp\/artifact\.html/);
+  assert.match(output.next_step, /urek poll \/tmp\/artifact\.html/);
 });
 
 test("part output reports the active part and tells agents to poll", () => {
@@ -388,7 +388,7 @@ test("part output reports the active part and tells agents to poll", () => {
 
   assert.equal(output.session.topic, "General");
   assert.equal(output.session.part, "Hero");
-  assert.match(output.next_step, /itra poll \/tmp\/artifact\.html/);
+  assert.match(output.next_step, /urek poll \/tmp\/artifact\.html/);
 });
 
 test("snapshot output reports the retained version and next edit step", () => {
@@ -399,17 +399,17 @@ test("snapshot output reports the retained version and next edit step", () => {
 
   assert.equal(output.session.version, "v3");
   assert.match(output.next_step, /Apply the requested changes/);
-  assert.match(output.next_step, /itra review \/tmp\/artifact\.html/);
+  assert.match(output.next_step, /urek review \/tmp\/artifact\.html/);
 });
 
 test("review output returns a concise review packet and follow-up poll step", () => {
   const output = createReviewOutput({
     file: "/tmp/artifact.html",
-    packet: { text: "Itra Review Packet\nChanged:\n- Updated hero." },
+    packet: { text: "Urek Review Packet\nChanged:\n- Updated hero." },
   });
 
-  assert.match(output.review_packet, /Itra Review Packet/);
-  assert.match(output.next_step, /itra poll \/tmp\/artifact\.html --agent-reply/);
+  assert.match(output.review_packet, /Urek Review Packet/);
+  assert.match(output.next_step, /urek poll \/tmp\/artifact\.html --agent-reply/);
 });
 
 test("poll help warns agents to leave the long poll running", () => {
@@ -434,8 +434,8 @@ test("feedback next step tells agents to keep polling without timeout flag", () 
   assert.equal("layout_warnings" in output, false);
   assert.match(output.next_step, /never kill it/);
   assert.match(output.next_step, /without --timeout-ms/);
-  assert.match(output.next_step, /itra snapshot \/tmp\/report\.html/);
-  assert.match(output.next_step, /itra review \/tmp\/report\.html/);
+  assert.match(output.next_step, /urek snapshot \/tmp\/report\.html/);
+  assert.match(output.next_step, /urek review \/tmp\/report\.html/);
   assert.match(output.next_step, /--agent-reply/);
   assert.match(output.next_step, /background task/);
   assert.match(output.next_step, /queued feedback is never lost/);
@@ -472,22 +472,22 @@ test("layout warning feedback tells agents to fix layout before involving the hu
 
 test("poll wait messages tell watching agents the silence is normal", () => {
   const banner = pollWaitBannerText("/tmp/report.html");
-  assert.match(banner, /\[itra\]/);
+  assert.match(banner, /\[urek\]/);
   assert.match(banner, /Long-polling for user feedback/);
   assert.match(banner, /stays silent/);
   assert.match(banner, /leave it running/i);
   assert.match(banner, /queued feedback is never lost/);
 
   const tick = pollWaitTickText(3 * 60_000);
-  assert.match(tick, /\[itra\]/);
+  assert.match(tick, /\[urek\]/);
   assert.match(tick, /Still waiting for user feedback \(3m\)/);
   assert.match(tick, /leave this running/i);
 
   const interrupted = pollInterruptedText("/tmp/report.html");
-  assert.match(interrupted, /\[itra\]/);
+  assert.match(interrupted, /\[urek\]/);
   assert.match(interrupted, /Poll interrupted/);
   assert.match(interrupted, /user may still be reviewing/);
-  assert.match(interrupted, /itra poll \/tmp\/report\.html/);
+  assert.match(interrupted, /urek poll \/tmp\/report\.html/);
   assert.match(interrupted, /queued feedback is never lost/);
 });
 
@@ -518,7 +518,7 @@ test("poll wait reporter writes a banner immediately and heartbeats on an interv
 });
 
 test("spawned poll announces the wait on stderr and leaves re-run guidance when killed", async () => {
-  const stateDir = await mkdtemp(`${os.tmpdir()}/itra-poll-wait-test-`);
+  const stateDir = await mkdtemp(`${os.tmpdir()}/urek-poll-wait-test-`);
   const artifact = `${stateDir}/artifact.html`;
   await writeFile(artifact, "<html><body>hello</body></html>", "utf8");
   const server = await serve({ port: 0, stateFile: `${stateDir}/state.json`, version: VERSION });
@@ -532,10 +532,10 @@ test("spawned poll announces the wait on stderr and leaves re-run guidance when 
 
     const child = spawn(
       process.execPath,
-      [fileURLToPath(new URL("../bin/itra.js", import.meta.url)), "poll", artifact],
+      [fileURLToPath(new URL("../bin/urek.js", import.meta.url)), "poll", artifact],
       {
         cwd: fileURLToPath(new URL("..", import.meta.url)),
-        env: { ...process.env, ITRA_STATE_DIR: stateDir, ITRA_PORT: String(server.port) },
+        env: { ...process.env, UREK_STATE_DIR: stateDir, UREK_PORT: String(server.port) },
       },
     );
 
@@ -574,7 +574,7 @@ test("waiting next step reassures agents that re-running poll loses nothing", ()
     response: { status: "waiting" },
   });
 
-  assert.match(output.next_step, /itra poll \/tmp\/report\.html/);
+  assert.match(output.next_step, /urek poll \/tmp\/report\.html/);
   assert.match(output.next_step, /without --timeout-ms/);
   assert.match(output.next_step, /queued feedback is never lost/);
 });
@@ -598,8 +598,8 @@ test("SDK reserved commands pass through instead of normalizing to open", () => 
 
 test("setup hooks resolves HOME before platform-specific user profile variables", () => {
   assert.equal(
-    resolveHookHomeDir({ HOME: "/tmp/itra-home", USERPROFILE: "C:\\Users\\runneradmin" }, "/fallback"),
-    "/tmp/itra-home",
+    resolveHookHomeDir({ HOME: "/tmp/urek-home", USERPROFILE: "C:\\Users\\runneradmin" }, "/fallback"),
+    "/tmp/urek-home",
   );
 });
 
@@ -629,7 +629,7 @@ test("setup hooks creates a Copilot CLI hook that injects additional context", (
   assert.equal(updated.hooks.sessionStart[0].bash, "echo keep-me");
   assert.match(updated.hooks.sessionStart[1].bash, /additionalContext/);
   assert.match(updated.hooks.sessionStart[1].powershell, /additionalContext/);
-  assert.match(updated.hooks.sessionStart[1].bash, /itra/);
+  assert.match(updated.hooks.sessionStart[1].bash, /urek/);
   assert.equal(updated.hooks.sessionStart[1].timeoutSec, 10);
 
   const [unchanged, unchangedFlag] = computeCopilotCliHookUpdate(updated, hook);
@@ -637,10 +637,10 @@ test("setup hooks creates a Copilot CLI hook that injects additional context", (
   assert.equal(unchanged, updated);
 });
 
-test("Copilot CLI ambient context script wraps itra output as hook JSON", async () => {
-  const tempDir = await mkdtemp(`${os.tmpdir()}/itra-copilot-hook-`);
+test("Copilot CLI ambient context script wraps urek output as hook JSON", async () => {
+  const tempDir = await mkdtemp(`${os.tmpdir()}/urek-copilot-hook-`);
   try {
-    const fakeCli = path.join(tempDir, "fake-itra.js");
+    const fakeCli = path.join(tempDir, "fake-urek.js");
     await writeFile(fakeCli, 'console.log("sessions: []");\n', "utf8");
     const command = `"${process.execPath}" "${fakeCli}"`;
     const result = spawnSync(process.execPath, ["-e", createCopilotCliAmbientContextScript(command)], {
@@ -649,7 +649,7 @@ test("Copilot CLI ambient context script wraps itra output as hook JSON", async 
 
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const output = JSON.parse(result.stdout);
-    assert.match(output.additionalContext, /## AXI ambient context: itra/);
+    assert.match(output.additionalContext, /## AXI ambient context: urek/);
     assert.match(output.additionalContext, /sessions: \[\]/);
   } finally {
     await rm(tempDir, { force: true, recursive: true });
@@ -657,12 +657,12 @@ test("Copilot CLI ambient context script wraps itra output as hook JSON", async 
 });
 
 test("setup hooks installs agent session hooks explicitly", async () => {
-  const stateDir = await mkdtemp(`${os.tmpdir()}/itra-setup-state-`);
-  const homeDir = await mkdtemp(`${os.tmpdir()}/itra-setup-home-`);
+  const stateDir = await mkdtemp(`${os.tmpdir()}/urek-setup-state-`);
+  const homeDir = await mkdtemp(`${os.tmpdir()}/urek-setup-home-`);
   try {
     const result = spawnSync(
       process.execPath,
-      [fileURLToPath(new URL("../bin/itra.js", import.meta.url)), "setup", "hooks"],
+      [fileURLToPath(new URL("../bin/urek.js", import.meta.url)), "setup", "hooks"],
       {
         cwd: fileURLToPath(new URL("..", import.meta.url)),
         encoding: "utf8",
@@ -676,9 +676,9 @@ test("setup hooks installs agent session hooks explicitly", async () => {
     assert.match(result.stdout, /GitHub Copilot CLI/);
     assert.match(result.stdout, /Restart your agent session/);
     assert.ok(existsSync(`${homeDir}/.claude/settings.json`));
-    assert.ok(existsSync(`${homeDir}/.copilot/hooks/itra.json`));
+    assert.ok(existsSync(`${homeDir}/.copilot/hooks/urek.json`));
 
-    const copilotHook = JSON.parse(await readFile(`${homeDir}/.copilot/hooks/itra.json`, "utf8"));
+    const copilotHook = JSON.parse(await readFile(`${homeDir}/.copilot/hooks/urek.json`, "utf8"));
     assert.equal(copilotHook.version, 1);
     assert.equal(copilotHook.hooks.sessionStart.length, 1);
     assert.match(copilotHook.hooks.sessionStart[0].bash, /additionalContext/);
@@ -690,15 +690,15 @@ test("setup hooks installs agent session hooks explicitly", async () => {
 });
 
 test("setup hooks exits with an error when hook installation fails", async () => {
-  const stateDir = await mkdtemp(`${os.tmpdir()}/itra-setup-fail-state-`);
-  const homeDir = await mkdtemp(`${os.tmpdir()}/itra-setup-fail-home-`);
+  const stateDir = await mkdtemp(`${os.tmpdir()}/urek-setup-fail-state-`);
+  const homeDir = await mkdtemp(`${os.tmpdir()}/urek-setup-fail-home-`);
   try {
     await mkdir(`${homeDir}/.claude`, { recursive: true });
     await writeFile(`${homeDir}/.claude/settings.json`, "{ invalid json", "utf8");
 
     const result = spawnSync(
       process.execPath,
-      [fileURLToPath(new URL("../bin/itra.js", import.meta.url)), "setup", "hooks"],
+      [fileURLToPath(new URL("../bin/urek.js", import.meta.url)), "setup", "hooks"],
       {
         cwd: fileURLToPath(new URL("..", import.meta.url)),
         encoding: "utf8",
@@ -740,30 +740,30 @@ test("server spawn options can persist detached server output to a log fd", () =
 });
 
 test("server entry resolves to a node-executable script that actually invokes run()", () => {
-  // Running from source, the entry must be `bin/itra.js` (the only file in the
+  // Running from source, the entry must be `bin/urek.js` (the only file in the
   // source tree that calls run() on import). In the published bundle only `dist/cli.mjs`
   // ships - it embeds the bin wrapper so it self-invokes. Either way, spawning the entry
   // with `node <entry> server` must boot the server, not silently load the module and exit.
   const entry = resolveServerEntry();
   assert.ok(existsSync(entry), `server entry must exist on disk, got: ${entry}`);
-  // From source: bin/itra.js is present and preferred.
-  assert.equal(entry, fileURLToPath(new URL("../bin/itra.js", import.meta.url)));
+  // From source: bin/urek.js is present and preferred.
+  assert.equal(entry, fileURLToPath(new URL("../bin/urek.js", import.meta.url)));
 });
 
 test("local built CLI opens force a server restart while source and installed runs do not", () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
 
   assert.equal(shouldForceRestartForLocalBuild(`${root}/dist/cli.mjs`, true), true);
-  assert.equal(shouldForceRestartForLocalBuild(`${root}/bin/itra.js`, true), false);
-  assert.equal(shouldForceRestartForLocalBuild("/usr/local/lib/node_modules/itra/dist/cli.mjs", false), false);
+  assert.equal(shouldForceRestartForLocalBuild(`${root}/bin/urek.js`, true), false);
+  assert.equal(shouldForceRestartForLocalBuild("/usr/local/lib/node_modules/urek/dist/cli.mjs", false), false);
 });
 
 test("shouldRestartServer reuses a server running the same version", () => {
   assert.equal(shouldRestartServer("0.1.4", { ok: true, version: "0.1.4" }), false);
 });
 
-test("shouldRestartServer restarts same-version Itra servers when forced", () => {
-  assert.equal(shouldRestartServer("0.1.4", { ok: true, app: "itra", version: "0.1.4" }, true), true);
+test("shouldRestartServer restarts same-version Urek servers when forced", () => {
+  assert.equal(shouldRestartServer("0.1.4", { ok: true, app: "urek", version: "0.1.4" }, true), true);
   assert.equal(shouldRestartServer("0.1.4", { ok: true, app: "other", version: "0.1.4" }, true), false);
 });
 
@@ -790,16 +790,16 @@ test("shouldKillProcessOnPort does not kill unidentified health responders", () 
   assert.equal(shouldKillProcessOnPort("0.1.4", { ok: true, app: "other", version: "0.1.3" }), false);
 });
 
-test("shouldKillProcessOnPort kills pre-handshake Itra servers after shutdown fails", () => {
+test("shouldKillProcessOnPort kills pre-handshake Urek servers after shutdown fails", () => {
   assert.equal(shouldKillProcessOnPort("0.1.4", { ok: true }), true);
 });
 
-test("shouldKillProcessOnPort only kills Itra servers with a mismatched version", () => {
-  assert.equal(shouldKillProcessOnPort("0.1.4", { ok: true, app: "itra", version: "0.1.3" }), true);
-  assert.equal(shouldKillProcessOnPort("0.1.4", { ok: true, app: "itra", version: "0.1.4" }), false);
+test("shouldKillProcessOnPort only kills Urek servers with a mismatched version", () => {
+  assert.equal(shouldKillProcessOnPort("0.1.4", { ok: true, app: "urek", version: "0.1.3" }), true);
+  assert.equal(shouldKillProcessOnPort("0.1.4", { ok: true, app: "urek", version: "0.1.4" }), false);
 });
 
-test("shutdownServerOnPort kills pre-handshake Itra servers when shutdown does not free the port", async () => {
+test("shutdownServerOnPort kills pre-handshake Urek servers when shutdown does not free the port", async () => {
   let shutdowns = 0;
   let kills = 0;
   const portFreeResults = [false, true];
@@ -815,7 +815,7 @@ test("shutdownServerOnPort kills pre-handshake Itra servers when shutdown does n
     killProcessOnPort: () => {
       kills += 1;
     },
-    processMatchesItra: () => true,
+    processMatchesUrek: () => true,
   });
 
   assert.equal(shutdowns, 1);
@@ -838,19 +838,19 @@ test("shutdownServerOnPort ignores unidentified health responders", async () => 
     killProcessOnPort: () => {
       kills += 1;
     },
-    processMatchesItra: () => false,
+    processMatchesUrek: () => false,
   });
 
   assert.equal(shutdowns, 0);
   assert.equal(kills, 0);
-  assert.deepEqual(output, { server: { status: "not-itra", port: 4387 } });
+  assert.deepEqual(output, { server: { status: "not-urek", port: 4387 } });
 });
 
 test("open can resume a session without opening another browser window", () => {
   assert.equal(shouldOpenBrowser(["--no-open", "artifact.html"], {}), false);
   assert.equal(shouldOpenBrowser(["artifact.html", "--no-open"], {}), false);
   assert.equal(shouldOpenBrowser(["--no-gate", "artifact.html"], {}), true);
-  assert.equal(shouldOpenBrowser(["artifact.html"], { ITRA_NO_OPEN: "1" }), false);
+  assert.equal(shouldOpenBrowser(["artifact.html"], { UREK_NO_OPEN: "1" }), false);
   assert.equal(shouldOpenBrowser(["artifact.html"], {}), true);
   assert.match(getCommandHelp("open"), /--no-open/);
   assert.match(getCommandHelp("open"), /--no-gate/);
@@ -860,7 +860,7 @@ test("open can resume a session without opening another browser window", () => {
   assert.doesNotMatch(getCommandHelp("playbook"), new RegExp(`${"di"}ff, input`));
   assert.doesNotMatch(getCommandHelp("playbook"), /interactive/);
   assert.match(getCommandHelp("design"), /DaisyUI/);
-  assert.match(getCommandHelp("design"), /itra design/);
+  assert.match(getCommandHelp("design"), /urek design/);
   assert.match(getCommandHelp("design"), /portable/);
   assert.match(getCommandHelp("design"), /prefer.*CDN snippet.*hand-writing styles/i);
   assert.match(getCommandHelp("design"), /unless.*explicitly instructed/i);
@@ -881,21 +881,21 @@ test("polling a file without an active session tells the agent to open it first"
     (error) => {
       assert.ok(error instanceof AxiError);
       assert.equal(error.code, "NOT_FOUND");
-      assert.match(error.message, /No active Itra Review session/);
-      assert.ok(error.suggestions.some((item) => item.includes("itra /tmp/report.html")));
+      assert.match(error.message, /No active Urek Review session/);
+      assert.ok(error.suggestions.some((item) => item.includes("urek /tmp/report.html")));
       return true;
     },
   );
 });
 
-test("network fetch failures become structured Itra server errors", async () => {
+test("network fetch failures become structured Urek server errors", async () => {
   await assert.rejects(
     () => fetchJson("http://127.0.0.1:1/api/poll"),
     (error) => {
       assert.ok(error instanceof AxiError);
       assert.equal(error.code, "SERVER_ERROR");
-      assert.match(error.message, /Itra Review server connection failed/);
-      assert.ok(error.suggestions.some((item) => item.includes("itra server --verbose")));
+      assert.match(error.message, /Urek Review server connection failed/);
+      assert.ok(error.suggestions.some((item) => item.includes("urek server --verbose")));
       return true;
     },
   );
@@ -947,7 +947,7 @@ test("fetchJson reports interrupted response body failures without retrying", as
       (error) => {
         assert.ok(error instanceof AxiError);
         assert.equal(error.code, "SERVER_ERROR");
-        assert.match(error.message, /Itra Review poll response was interrupted/);
+        assert.match(error.message, /Urek Review poll response was interrupted/);
         return true;
       },
     );
@@ -958,7 +958,7 @@ test("fetchJson reports interrupted response body failures without retrying", as
 });
 
 test("stop command shuts down the running server on the configured port", async () => {
-  const dir = await mkdtemp(`${os.tmpdir()}/itra-stop-test-`);
+  const dir = await mkdtemp(`${os.tmpdir()}/urek-stop-test-`);
   const server = await serve({ port: 0, stateFile: `${dir}/state.json`, version: "9.9.9-test" });
   try {
     const output = await stopCommand(["--port", String(server.port)]);
@@ -972,7 +972,7 @@ test("stop command shuts down the running server on the configured port", async 
 });
 
 test("stop command reports when no server is running", async () => {
-  const dir = await mkdtemp(`${os.tmpdir()}/itra-stop-test-`);
+  const dir = await mkdtemp(`${os.tmpdir()}/urek-stop-test-`);
   try {
     // Bind then release a port so we know nothing is listening on it.
     const probe = await serve({ port: 0, stateFile: `${dir}/state.json` });

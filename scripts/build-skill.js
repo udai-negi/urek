@@ -1,5 +1,5 @@
-// Generates skills/itra/SKILL.md from the shared no-args home output so the
-// installable skill never drifts from what `itra` (and the SessionStart hook) print.
+// Generates skills/urek/SKILL.md from the shared no-args home output so the
+// installable skill never drifts from what `urek` (and the SessionStart hook) print.
 //
 //   node scripts/build-skill.js          # write the file
 //   node scripts/build-skill.js --check  # fail (exit 1) if the committed file is stale
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { createSkillMarkdown } from "../src/skill.js";
 
-const target = new URL("../skills/itra/SKILL.md", import.meta.url);
+const target = new URL("../skills/urek/SKILL.md", import.meta.url);
 const expected = createSkillMarkdown();
 const check = process.argv.includes("--check");
 
@@ -20,12 +20,12 @@ if (check) {
     // missing file falls through to the mismatch branch below
   }
   if (actual !== expected) {
-    console.error("skills/itra/SKILL.md is out of date. Run `node scripts/build-skill.js` and commit the result.");
+    console.error("skills/urek/SKILL.md is out of date. Run `node scripts/build-skill.js` and commit the result.");
     process.exit(1);
   }
-  console.log("skills/itra/SKILL.md is up to date.");
+  console.log("skills/urek/SKILL.md is up to date.");
 } else {
-  await mkdir(new URL("../skills/itra/", import.meta.url), { recursive: true });
+  await mkdir(new URL("../skills/urek/", import.meta.url), { recursive: true });
   await writeFile(target, expected);
   console.log(`Wrote ${fileURLToPath(target)}`);
 }

@@ -33,11 +33,11 @@ const COMMANDS = new Set([
 // the bare-arg normalization below would rewrite them into the hidden `open` command.
 const RESERVED = new Set(RESERVED_COMMANDS);
 const DESCRIPTION =
-  "Itra Review helps agents turn rich HTML artifacts into collaborative human review surfaces. Whenever you are about to give user a complex response that will be easier to understand via a rich / interactive page, consider using Itra Review. " +
-  "First generate an interactive HTML artifact according to user request, then run `itra <html-file>` so the user can visually review it, annotate elements or selected text, queue prompts, and send feedback back through `itra poll`.";
+  "Urek Review helps agents turn rich HTML artifacts into collaborative human review surfaces. Whenever you are about to give user a complex response that will be easier to understand via a rich / interactive page, consider using Urek Review. " +
+  "First generate an interactive HTML artifact according to user request, then run `urek <html-file>` so the user can visually review it, annotate elements or selected text, queue prompts, and send feedback back through `urek poll`.";
 // Inlined at build time from package.json; falls back to reading package.json so source-run tests work.
 export const VERSION =
-  process.env.ITRA_BUILD_VERSION ||
+  process.env.UREK_BUILD_VERSION ||
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 export async function run(argv) {
@@ -46,7 +46,7 @@ export async function run(argv) {
   const isTopLevelHelp = argv.length === 1 && argv[0] === "--help";
   const command = telemetryCommandName(argv);
   const telemetry = initDefaultTelemetry({
-    app: "itra",
+    app: "urek",
     version: VERSION,
     platform: process.platform,
     arch: process.arch,
@@ -60,7 +60,7 @@ export async function run(argv) {
       topLevelHelp: TOP_LEVEL_HELP,
       home: async () =>
         createHomeOutput({
-          bin: process.argv[1] || "itra",
+          bin: process.argv[1] || "urek",
           sessions: isTopLevelHelp ? [] : await visibleSessions(),
           includeSessions: !isTopLevelHelp,
         }),
@@ -141,19 +141,19 @@ export function createHomeOutput({ bin, sessions, includeSessions = true }) {
     ],
     playbooks: listPlaybooks(),
     help: [
-      "Run `itra <html-file>` to open or resume an Itra Review session",
-      "Unless the user specifies another location, create HTML artifacts in the current working directory under `.itra/`",
-      "Itra serves the html file through a local express.js server. If your html needs to reference other filesystem assets such as images, CSS, fonts, and local scripts, copy them into the same directory as the HTML file, then reference them with relative paths from that directory. Never prepend `/` to those asset paths - root paths won't work",
-      "Run `itra poll <html-file>` to wait for user feedback or browser-reported layout_warnings. It long-polls and stays silent until the user sends feedback, ends the session, or the real browser reports fresh layout_warnings, so leave it running - never kill it. Fix layout_warnings before involving the human. If your harness limits how long a foreground command may run, run the poll as a background task; if it gets killed or times out anyway, just re-run it - queued feedback is never lost",
-      'Run `itra topic new <html-file> "Topic name"` when the user wants to move the review into a new topic',
-      'Run `itra part new <html-file> "Part name"` when the user wants to start a new focused part inside the active topic',
-      "Run `itra snapshot <html-file>` before editing in response to feedback so the previous version is retained",
-      "Run `itra review <html-file>` after editing to generate a concise review packet before replying in the browser",
-      "Run `itra end <html-file>` to end a session",
-      "Run `itra stop` to shut down the background server (it also self-stops when idle or after the last session ends with nothing connected)",
-      `Run \`itra playbook <playbook_id>\` for focused artifact guidance. ${PLAYBOOK_ROUTER_HELP}`,
+      "Run `urek <html-file>` to open or resume an Urek Review session",
+      "Unless the user specifies another location, create HTML artifacts in the current working directory under `.urek/`",
+      "Urek serves the html file through a local express.js server. If your html needs to reference other filesystem assets such as images, CSS, fonts, and local scripts, copy them into the same directory as the HTML file, then reference them with relative paths from that directory. Never prepend `/` to those asset paths - root paths won't work",
+      "Run `urek poll <html-file>` to wait for user feedback or browser-reported layout_warnings. It long-polls and stays silent until the user sends feedback, ends the session, or the real browser reports fresh layout_warnings, so leave it running - never kill it. Fix layout_warnings before involving the human. If your harness limits how long a foreground command may run, run the poll as a background task; if it gets killed or times out anyway, just re-run it - queued feedback is never lost",
+      'Run `urek topic new <html-file> "Topic name"` when the user wants to move the review into a new topic',
+      'Run `urek part new <html-file> "Part name"` when the user wants to start a new focused part inside the active topic',
+      "Run `urek snapshot <html-file>` before editing in response to feedback so the previous version is retained",
+      "Run `urek review <html-file>` after editing to generate a concise review packet before replying in the browser",
+      "Run `urek end <html-file>` to end a session",
+      "Run `urek stop` to shut down the background server (it also self-stops when idle or after the last session ends with nothing connected)",
+      `Run \`urek playbook <playbook_id>\` for focused artifact guidance. ${PLAYBOOK_ROUTER_HELP}`,
       DESIGN_SYSTEM_HINT,
-      "Use itra when the user asks for a visual artifact, HTML explainer, interactive prototype, review surface, product or technical plan, comparison, report, or browser-based feedback loop",
+      "Use urek when the user asks for a visual artifact, HTML explainer, interactive prototype, review surface, product or technical plan, comparison, report, or browser-based feedback loop",
     ],
   };
 }
@@ -163,14 +163,14 @@ export function createPlaybookOutput(args) {
   if (!id) {
     return {
       playbooks: listPlaybooks(),
-      help: ["Run `itra playbook <playbook_id>` for focused artifact guidance", PLAYBOOK_ROUTER_HELP],
+      help: ["Run `urek playbook <playbook_id>` for focused artifact guidance", PLAYBOOK_ROUTER_HELP],
     };
   }
 
   const playbook = findPlaybook(id);
   if (!playbook) {
     throw new AxiError(`Unknown playbook: ${id}`, "VALIDATION_ERROR", [
-      `Run \`itra playbook\` to list known IDs: ${playbookIds().join(", ")}`,
+      `Run \`urek playbook\` to list known IDs: ${playbookIds().join(", ")}`,
     ]);
   }
 
@@ -180,28 +180,28 @@ export function createPlaybookOutput(args) {
 export function createOpenOutput({ file, url, status }) {
   return {
     session: { file, url, status },
-    next_step: `Do not respond to the user just yet. Now you must run \`itra poll ${file}\`. This command long-polls until the user sends feedback, ends the session, or the real browser reports layout_warnings from the in-iframe layout audit, and it stays silent the whole time - that is normal, never kill it. If layout_warnings arrive, fix overflow, clipped text, or overlapping unreadable content and re-check before involving the human. Do not pass --timeout-ms during normal agent use. If your harness limits how long a foreground command may run, run the poll as a background task and wait for it to finish; if the poll still gets killed or times out, just re-run it - queued feedback is never lost. After applying feedback, run \`itra poll ${file} --agent-reply "<message for the user>"\` without --timeout-ms to show your response in Itra Review and wait for more feedback.`,
+    next_step: `Do not respond to the user just yet. Now you must run \`urek poll ${file}\`. This command long-polls until the user sends feedback, ends the session, or the real browser reports layout_warnings from the in-iframe layout audit, and it stays silent the whole time - that is normal, never kill it. If layout_warnings arrive, fix overflow, clipped text, or overlapping unreadable content and re-check before involving the human. Do not pass --timeout-ms during normal agent use. If your harness limits how long a foreground command may run, run the poll as a background task and wait for it to finish; if the poll still gets killed or times out, just re-run it - queued feedback is never lost. After applying feedback, run \`urek poll ${file} --agent-reply "<message for the user>"\` without --timeout-ms to show your response in Urek Review and wait for more feedback.`,
   };
 }
 
 export function createTopicOutput({ file, topic, part }) {
   return {
     session: { file, topic: topic.name, part: part.name },
-    next_step: `Topic changed to "${topic.name}" and part changed to "${part.name}". Run \`itra poll ${file}\` to keep waiting for feedback in this context.`,
+    next_step: `Topic changed to "${topic.name}" and part changed to "${part.name}". Run \`urek poll ${file}\` to keep waiting for feedback in this context.`,
   };
 }
 
 export function createPartOutput({ file, topic, part }) {
   return {
     session: { file, topic: topic.name, part: part.name },
-    next_step: `Part changed to "${part.name}" inside topic "${topic.name}". Run \`itra poll ${file}\` to keep waiting for feedback in this context.`,
+    next_step: `Part changed to "${part.name}" inside topic "${topic.name}". Run \`urek poll ${file}\` to keep waiting for feedback in this context.`,
   };
 }
 
 export function createSnapshotOutput({ file, version }) {
   return {
     session: { file, version: version.id },
-    next_step: `Version ${version.id} retained. Apply the requested changes to ${file}, then run \`itra review ${file}\` before replying in the browser.`,
+    next_step: `Version ${version.id} retained. Apply the requested changes to ${file}, then run \`urek review ${file}\` before replying in the browser.`,
   };
 }
 
@@ -209,14 +209,14 @@ export function createReviewOutput({ file, packet }) {
   return {
     session: { file, status: "reviewed" },
     review_packet: packet.text,
-    next_step: `Run \`itra poll ${file} --agent-reply "<short review packet>"\` without --timeout-ms to show the review summary in Itra Review and keep waiting for more feedback.`,
+    next_step: `Run \`urek poll ${file} --agent-reply "<short review packet>"\` without --timeout-ms to show the review summary in Urek Review and keep waiting for more feedback.`,
   };
 }
 
 async function openCommand(args) {
   const file = args.find((arg) => !arg.startsWith("-"));
   if (!file) {
-    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `itra <html-file>`"]);
+    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `urek <html-file>`"]);
   }
   await assertHtmlFile(file);
   const absolute = await canonicalFile(file);
@@ -235,13 +235,13 @@ async function openCommand(args) {
 }
 
 export function shouldOpenBrowser(args, env) {
-  return !args.includes("--no-open") && env.ITRA_NO_OPEN !== "1";
+  return !args.includes("--no-open") && env.UREK_NO_OPEN !== "1";
 }
 
 async function pollCommand(args) {
   const file = args[0];
   if (!file) {
-    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `itra poll <html-file>`"]);
+    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `urek poll <html-file>`"]);
   }
   const absolute = await canonicalFile(file);
   const baseUrl = await ensureServer();
@@ -283,20 +283,20 @@ async function pollCommand(args) {
 
 export function pollWaitBannerText(file) {
   return (
-    `[itra] Long-polling for user feedback or layout_warnings on ${file}. This stays silent until the user sends feedback, ends the session, or the browser reports fresh layout_warnings - leave it running. ` +
-    `If it gets killed or times out, re-run \`itra poll ${file}\` - queued feedback is never lost.`
+    `[urek] Long-polling for user feedback or layout_warnings on ${file}. This stays silent until the user sends feedback, ends the session, or the browser reports fresh layout_warnings - leave it running. ` +
+    `If it gets killed or times out, re-run \`urek poll ${file}\` - queued feedback is never lost.`
   );
 }
 
 export function pollWaitTickText(elapsedMs) {
   const minutes = Math.round(elapsedMs / 60_000);
-  return `[itra] Still waiting for user feedback (${minutes}m). Also waiting for fresh layout_warnings. Leave this running until the user acts or the browser reports fresh layout_warnings.`;
+  return `[urek] Still waiting for user feedback (${minutes}m). Also waiting for fresh layout_warnings. Leave this running until the user acts or the browser reports fresh layout_warnings.`;
 }
 
 export function pollInterruptedText(file) {
   return (
-    `[itra] Poll interrupted before user feedback arrived. The user may still be reviewing - ` +
-    `re-run \`itra poll ${file}\` to keep waiting; queued feedback is never lost.`
+    `[urek] Poll interrupted before user feedback arrived. The user may still be reviewing - ` +
+    `re-run \`urek poll ${file}\` to keep waiting; queued feedback is never lost.`
   );
 }
 
@@ -319,7 +319,7 @@ export function startPollWaitReporter({
 
 export function createPollOutput({ file, response }) {
   if (response.status === "missing") {
-    throw new AxiError("No active Itra Review session for this file", "NOT_FOUND", [`Run \`itra ${file}\` first`]);
+    throw new AxiError("No active Urek Review session for this file", "NOT_FOUND", [`Run \`urek ${file}\` first`]);
   }
   if (response.status === "feedback") {
     const layoutWarnings = Array.isArray(response.layout_warnings) ? response.layout_warnings : [];
@@ -336,7 +336,7 @@ export function createPollOutput({ file, response }) {
   }
   return {
     session: { file, status: response.status || "waiting" },
-    next_step: `No user feedback arrived before the optional timeout. Run \`itra poll ${file}\` without --timeout-ms to wait indefinitely - queued feedback is never lost, so re-running the poll is always safe.`,
+    next_step: `No user feedback arrived before the optional timeout. Run \`urek poll ${file}\` without --timeout-ms to wait indefinitely - queued feedback is never lost, so re-running the poll is always safe.`,
   };
 }
 
@@ -345,13 +345,13 @@ function createFeedbackNextStep(file, layoutWarningCount) {
     layoutWarningCount > 0
       ? `${layoutWarningCount} layout warning${layoutWarningCount === 1 ? "" : "s"} detected - fix horizontal overflow, clipped text, or overlapping unreadable content in ${file}, then reload or re-open the artifact and re-check before involving the human. `
       : `Apply the requested changes to ${file}. `;
-  return `${layoutPrefix}Do not respond to the user just yet. First run \`itra snapshot ${file}\`, then edit the artifact, then run \`itra review ${file}\`. After that, run \`itra poll ${file} --agent-reply "<short review packet>"\` without --timeout-ms unless the user ended the session. The poll waits silently until the user sends more feedback, ends the session, or reports fresh layout_warnings - never kill it. If your harness limits how long a foreground command may run, run the poll as a background task; if it still gets killed or times out, just re-run it - queued feedback is never lost.`;
+  return `${layoutPrefix}Do not respond to the user just yet. First run \`urek snapshot ${file}\`, then edit the artifact, then run \`urek review ${file}\`. After that, run \`urek poll ${file} --agent-reply "<short review packet>"\` without --timeout-ms unless the user ended the session. The poll waits silently until the user sends more feedback, ends the session, or reports fresh layout_warnings - never kill it. If your harness limits how long a foreground command may run, run the poll as a background task; if it still gets killed or times out, just re-run it - queued feedback is never lost.`;
 }
 
 async function endCommand(args) {
   const file = args[0];
   if (!file) {
-    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `itra end <html-file>`"]);
+    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `urek end <html-file>`"]);
   }
   const absolute = await canonicalFile(file);
   const baseUrl = await ensureServer();
@@ -359,7 +359,7 @@ async function endCommand(args) {
   return { session: { file: absolute, status: response.status || "ended" } };
 }
 
-// Explicitly shut down the running Itra Review server. Unlike `end` (which closes a single
+// Explicitly shut down the running Urek Review server. Unlike `end` (which closes a single
 // session), this stops the background process so it stops dangling between sessions.
 export async function stopCommand(args) {
   const port = Number(flagValue(args, "--port") || defaultPort());
@@ -376,15 +376,15 @@ export async function shutdownServerOnPort(
     requestShutdown: shutdownRequester = requestShutdown,
     waitForPortFree: portFreeWaiter = waitForPortFree,
     killProcessOnPort: portKiller = killProcessOnPort,
-    processMatchesItra = processOnPortMatchesItra,
+    processMatchesUrek = processOnPortMatchesUrek,
   } = {},
 ) {
   const health = await healthFetcher(baseUrl);
   if (!health) {
     return { server: { status: "not-running", port } };
   }
-  if (!(await canControlServerOnPort(port, health, processMatchesItra))) {
-    return { server: { status: "not-itra", port } };
+  if (!(await canControlServerOnPort(port, health, processMatchesUrek))) {
+    return { server: { status: "not-urek", port } };
   }
   await shutdownRequester(baseUrl);
   let freed = await portFreeWaiter(baseUrl, 3000);
@@ -406,7 +406,7 @@ async function designCommand() {
 async function topicCommand(args) {
   const [action, file, ...nameParts] = args;
   if (action !== "new" || !file || nameParts.length === 0) {
-    throw new AxiError("Unknown topic action", "VALIDATION_ERROR", ['Run `itra topic new <html-file> "Topic name"`']);
+    throw new AxiError("Unknown topic action", "VALIDATION_ERROR", ['Run `urek topic new <html-file> "Topic name"`']);
   }
   await assertHtmlFile(file);
   const absolute = await canonicalFile(file);
@@ -424,7 +424,7 @@ async function topicCommand(args) {
 async function partCommand(args) {
   const [action, file, ...nameParts] = args;
   if (action !== "new" || !file || nameParts.length === 0) {
-    throw new AxiError("Unknown part action", "VALIDATION_ERROR", ['Run `itra part new <html-file> "Part name"`']);
+    throw new AxiError("Unknown part action", "VALIDATION_ERROR", ['Run `urek part new <html-file> "Part name"`']);
   }
   await assertHtmlFile(file);
   const absolute = await canonicalFile(file);
@@ -442,7 +442,7 @@ async function partCommand(args) {
 async function snapshotCommand(args) {
   const file = args[0];
   if (!file) {
-    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `itra snapshot <html-file>`"]);
+    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `urek snapshot <html-file>`"]);
   }
   await assertHtmlFile(file);
   const absolute = await canonicalFile(file);
@@ -458,7 +458,7 @@ async function reviseCommand(args) {
 async function reviewCommand(args) {
   const file = args[0];
   if (!file) {
-    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `itra review <html-file>`"]);
+    throw new AxiError("HTML file path is required", "VALIDATION_ERROR", ["Run `urek review <html-file>`"]);
   }
   await assertHtmlFile(file);
   const absolute = await canonicalFile(file);
@@ -469,14 +469,14 @@ async function reviewCommand(args) {
 
 async function setupCommand(args) {
   if (args.length !== 1 || args[0] !== "hooks") {
-    throw new AxiError("Unknown setup action", "VALIDATION_ERROR", ["Run `itra setup hooks`"]);
+    throw new AxiError("Unknown setup action", "VALIDATION_ERROR", ["Run `urek setup hooks`"]);
   }
 
   const errors = [];
   installSessionStartHooks({
-    marker: "itra",
-    binaryNames: ["itra"],
-    distEntrypoints: ["dist/cli.mjs", "bin/itra.js"],
+    marker: "urek",
+    binaryNames: ["urek"],
+    distEntrypoints: ["dist/cli.mjs", "bin/urek.js"],
     homeDir: resolveHookHomeDir(),
     onError: (message) => errors.push(message),
   });
@@ -486,12 +486,12 @@ async function setupCommand(args) {
   });
 
   if (errors.length > 0) {
-    throw new AxiError("Failed to install itra agent hooks", "SERVER_ERROR", errors);
+    throw new AxiError("Failed to install urek agent hooks", "SERVER_ERROR", errors);
   }
 
   return {
     hooks: { status: "installed", integrations: "Claude Code, Codex, OpenCode, GitHub Copilot CLI" },
-    help: ["Restart your agent session to receive itra ambient context"],
+    help: ["Restart your agent session to receive urek ambient context"],
   };
 }
 
@@ -503,7 +503,7 @@ export function resolveCopilotHookDir(env = process.env, homeDir = resolveHookHo
   return path.join(env.COPILOT_HOME || path.join(homeDir, ".copilot"), "hooks");
 }
 
-export function createCopilotCliAmbientContextScript(command = "itra") {
+export function createCopilotCliAmbientContextScript(command = "urek") {
   return [
     'const { spawnSync } = require("node:child_process");',
     `const command = ${JSON.stringify(command)};`,
@@ -511,12 +511,12 @@ export function createCopilotCliAmbientContextScript(command = "itra") {
     'const detail = result.error ? result.error.message : (result.stderr || result.stdout || "exit " + (result.status ?? "unknown"));',
     "const text = String(result.status === 0 ? result.stdout : detail).trim();",
     'if (!text) { console.log("{}"); process.exit(0); }',
-    'const prefix = result.status === 0 ? "## AXI ambient context: itra\\n" : "## AXI ambient context: itra\\nerror: itra ambient context failed: ";',
+    'const prefix = result.status === 0 ? "## AXI ambient context: urek\\n" : "## AXI ambient context: urek\\nerror: urek ambient context failed: ";',
     "console.log(JSON.stringify({ additionalContext: prefix + text }));",
   ].join(" ");
 }
 
-export function createCopilotCliSessionStartHook(command = "itra", timeoutSec = 10) {
+export function createCopilotCliSessionStartHook(command = "urek", timeoutSec = 10) {
   const script = createCopilotCliAmbientContextScript(command);
   return {
     type: "command",
@@ -553,11 +553,11 @@ export function computeCopilotCliHookUpdate(settings, hook = createCopilotCliSes
 
 export function installCopilotCliSessionStartHook({
   hookDir = resolveCopilotHookDir(),
-  command = "itra",
+  command = "urek",
   timeoutSec = 10,
   onError = undefined,
 } = {}) {
-  const target = path.join(hookDir, "itra.json");
+  const target = path.join(hookDir, "urek.json");
   try {
     mkdirSync(path.dirname(target), { recursive: true });
     const current = existsSync(target) ? JSON.parse(readFileSync(target, "utf8")) : {};
@@ -579,7 +579,7 @@ function isManagedCopilotCliHook(entry) {
     entry &&
     typeof entry === "object" &&
     (typeof entry.bash === "string" || typeof entry.powershell === "string" || typeof entry.command === "string") &&
-    [entry.bash, entry.powershell, entry.command].some((value) => typeof value === "string" && value.includes("itra"))
+    [entry.bash, entry.powershell, entry.command].some((value) => typeof value === "string" && value.includes("urek"))
   );
 }
 
@@ -597,7 +597,7 @@ function deepEqual(a, b) {
 
 async function serverCommand(args) {
   const port = Number(flagValue(args, "--port") || defaultPort());
-  const debug = args.includes("--verbose") || process.env.ITRA_DEBUG === "1";
+  const debug = args.includes("--verbose") || process.env.UREK_DEBUG === "1";
   const server = await serve({ port, stateFile: stateFile(), version: VERSION, debug });
   await server.done;
   return "";
@@ -616,7 +616,7 @@ async function ensureSessionForFile(file) {
 async function requireSession(file) {
   const session = await new SessionStore(stateFile()).findByFile(file);
   if (!session) {
-    throw new AxiError("No active Itra Review session for this file", "NOT_FOUND", [`Run \`itra ${file}\` first`]);
+    throw new AxiError("No active Urek Review session for this file", "NOT_FOUND", [`Run \`urek ${file}\` first`]);
   }
   return session;
 }
@@ -641,13 +641,13 @@ function activeVersion(session) {
 
 async function assertHtmlFile(file) {
   if (!isHtmlPath(file)) {
-    throw new AxiError("Itra Review expects an HTML file", "VALIDATION_ERROR", ["Run `itra <html-file>`"]);
+    throw new AxiError("Urek Review expects an HTML file", "VALIDATION_ERROR", ["Run `urek <html-file>`"]);
   }
   try {
     await access(file);
   } catch {
     throw new AxiError(`File not found: ${file}`, "NOT_FOUND", [
-      "Create the HTML artifact first, then run `itra <html-file>`",
+      "Create the HTML artifact first, then run `urek <html-file>`",
     ]);
   }
 }
@@ -664,9 +664,9 @@ async function ensureServer({ forceRestart = false } = {}) {
     return baseUrl;
   }
   if (existing) {
-    if (!(await canControlServerOnPort(port, existing, processOnPortMatchesItra))) {
-      throw new AxiError(`Port ${port} is occupied by a non-Itra server`, "SERVER_ERROR", [
-        `Stop the process using port ${port}, or set ITRA_PORT to another port`,
+    if (!(await canControlServerOnPort(port, existing, processOnPortMatchesUrek))) {
+      throw new AxiError(`Port ${port} is occupied by a non-Urek server`, "SERVER_ERROR", [
+        `Stop the process using port ${port}, or set UREK_PORT to another port`,
       ]);
     }
     // Stale server from an older release is squatting on the port. Ask it to shut down
@@ -692,8 +692,8 @@ async function ensureServer({ forceRestart = false } = {}) {
     }
     await delay(100);
   }
-  throw new AxiError("Itra Review server did not start", "SERVER_ERROR", [
-    `Run \`itra server --port ${port}\` to inspect server startup`,
+  throw new AxiError("Urek Review server did not start", "SERVER_ERROR", [
+    `Run \`urek server --port ${port}\` to inspect server startup`,
   ]);
 }
 
@@ -703,7 +703,7 @@ async function ensureServer({ forceRestart = false } = {}) {
 // to step aside.
 export function shouldRestartServer(currentVersion, healthBody, forceRestart = false) {
   if (!healthBody || typeof healthBody !== "object") return false;
-  if (forceRestart && healthBody.app === "itra") return true;
+  if (forceRestart && healthBody.app === "urek") return true;
   if (typeof healthBody.version !== "string" || healthBody.version === "") return true;
   return healthBody.version !== currentVersion;
 }
@@ -720,15 +720,15 @@ function localSourceServerExists() {
 export function shouldKillProcessOnPort(currentVersion, healthBody) {
   if (!healthBody || typeof healthBody !== "object") return false;
   if (typeof healthBody.version !== "string" || healthBody.version === "") return true;
-  if (healthBody.app !== "itra") return false;
+  if (healthBody.app !== "urek") return false;
   return healthBody.version !== currentVersion;
 }
 
-async function canControlServerOnPort(port, healthBody, processMatchesItra) {
+async function canControlServerOnPort(port, healthBody, processMatchesUrek) {
   if (!healthBody || typeof healthBody !== "object") return false;
-  if (healthBody.app === "itra") return true;
+  if (healthBody.app === "urek") return true;
   if (typeof healthBody.version === "string" && healthBody.version !== "") return false;
-  return processMatchesItra(port);
+  return processMatchesUrek(port);
 }
 
 async function fetchHealth(baseUrl) {
@@ -760,7 +760,7 @@ async function waitForPortFree(baseUrl, timeoutMs) {
 
 // Last-resort fallback for the bootstrap upgrade case: a pre-handshake server is squatting
 // on the port and doesn't expose /shutdown, so we resolve its PID via lsof and SIGTERM it.
-// macOS/Linux only - Windows users would need to kill manually, but itra isn't
+// macOS/Linux only - Windows users would need to kill manually, but urek isn't
 // shipped for Windows today.
 function killProcessOnPort(port) {
   try {
@@ -781,7 +781,7 @@ function killProcessOnPort(port) {
   }
 }
 
-function processOnPortMatchesItra(port) {
+function processOnPortMatchesUrek(port) {
   try {
     const pids = spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" });
     if (pids.status !== 0) return false;
@@ -789,7 +789,7 @@ function processOnPortMatchesItra(port) {
       const pid = Number(line.trim());
       if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
       const command = spawnSync("ps", ["-p", String(pid), "-o", "command="], { encoding: "utf8" });
-      if (command.status === 0 && /itra/.test(command.stdout)) {
+      if (command.status === 0 && /urek/.test(command.stdout)) {
         return true;
       }
     }
@@ -817,11 +817,11 @@ async function startServer(port) {
 }
 
 // The detached server child must point at a node-executable entry that actually invokes
-// run(). In source layout that's `../bin/itra.js` (which calls run on import). In the
+// run(). In source layout that's `../bin/urek.js` (which calls run on import). In the
 // published bundle, only `dist/cli.mjs` ships and it self-invokes via the bundled bin
 // wrapper. Pick whichever exists.
 export function resolveServerEntry() {
-  const binEntry = fileURLToPath(new URL("../bin/itra.js", import.meta.url));
+  const binEntry = fileURLToPath(new URL("../bin/urek.js", import.meta.url));
   if (existsSync(binEntry)) return binEntry;
   return fileURLToPath(import.meta.url);
 }
@@ -837,7 +837,7 @@ export function createServerSpawnOptions(logFd = null) {
   return {
     detached: true,
     stdio,
-    env: { ...process.env, ITRA_NO_OPEN: "1" },
+    env: { ...process.env, UREK_NO_OPEN: "1" },
   };
 }
 
@@ -856,7 +856,7 @@ export async function fetchJson(url, { retries = 0, retryDelayMs = 250 } = {}) {
 
   if (!response) throw serverConnectionError();
   if (!response.ok) {
-    throw new AxiError(`Itra Review request failed: ${response.status}`, "SERVER_ERROR");
+    throw new AxiError(`Urek Review request failed: ${response.status}`, "SERVER_ERROR");
   }
   try {
     return await response.json();
@@ -877,22 +877,22 @@ async function postJson(url, body) {
     throw serverConnectionError();
   }
   if (!response.ok) {
-    throw new AxiError(`Itra Review request failed: ${response.status}`, "SERVER_ERROR");
+    throw new AxiError(`Urek Review request failed: ${response.status}`, "SERVER_ERROR");
   }
   return response.json();
 }
 
 function serverConnectionError() {
-  return new AxiError("Itra Review server connection failed", "SERVER_ERROR", [
-    "Run `itra server --verbose` or inspect `~/.itra/server.log` (`ITRA_STATE_DIR/server.log` when set) for server startup or crash diagnostics",
-    "Re-run the last `itra poll <html-file>` command after the server is healthy",
+  return new AxiError("Urek Review server connection failed", "SERVER_ERROR", [
+    "Run `urek server --verbose` or inspect `~/.urek/server.log` (`UREK_STATE_DIR/server.log` when set) for server startup or crash diagnostics",
+    "Re-run the last `urek poll <html-file>` command after the server is healthy",
   ]);
 }
 
 function pollResponseInterruptedError() {
-  return new AxiError("Itra Review poll response was interrupted", "SERVER_ERROR", [
-    "Run `itra server --verbose` or inspect `~/.itra/server.log` (`ITRA_STATE_DIR/server.log` when set) for server startup or crash diagnostics",
-    "Re-run the last `itra poll <html-file>` command after the server is healthy",
+  return new AxiError("Urek Review poll response was interrupted", "SERVER_ERROR", [
+    "Run `urek server --verbose` or inspect `~/.urek/server.log` (`UREK_STATE_DIR/server.log` when set) for server startup or crash diagnostics",
+    "Re-run the last `urek poll <html-file>` command after the server is healthy",
   ]);
 }
 
@@ -912,22 +912,22 @@ export function getCommandHelp(command) {
   return COMMAND_HELP[command] || null;
 }
 
-const TOP_LEVEL_HELP = `itra - Itra Review AXI\n\nUsage:\n  itra\n  itra <html-file> [--no-open] [--no-gate]\n  itra poll <html-file> [--agent-reply "..."]\n  itra end <html-file>\n  itra stop\n  itra topic new <html-file> "Topic name"\n  itra part new <html-file> "Part name"\n  itra snapshot <html-file>\n  itra revise <html-file>\n  itra review <html-file>\n  itra playbook [playbook_id]\n  itra design\n  itra setup hooks\n\n${DESIGN_SYSTEM_HINT}\n\nNote: poll long-polls indefinitely by default until the user sends feedback, ends the session, or the browser reports fresh layout_warnings, staying silent while it waits - never kill it. Fix layout_warnings before involving the human. Do not pass --timeout-ms during normal agent use; it is for tests and debugging only. If your harness limits how long a foreground command may run, run the poll as a background task; if it gets killed or times out anyway, just re-run it - queued feedback is never lost.\n\n`;
+const TOP_LEVEL_HELP = `urek - Urek Review AXI\n\nUsage:\n  urek\n  urek <html-file> [--no-open] [--no-gate]\n  urek poll <html-file> [--agent-reply "..."]\n  urek end <html-file>\n  urek stop\n  urek topic new <html-file> "Topic name"\n  urek part new <html-file> "Part name"\n  urek snapshot <html-file>\n  urek revise <html-file>\n  urek review <html-file>\n  urek playbook [playbook_id]\n  urek design\n  urek setup hooks\n\n${DESIGN_SYSTEM_HINT}\n\nNote: poll long-polls indefinitely by default until the user sends feedback, ends the session, or the browser reports fresh layout_warnings, staying silent while it waits - never kill it. Fix layout_warnings before involving the human. Do not pass --timeout-ms during normal agent use; it is for tests and debugging only. If your harness limits how long a foreground command may run, run the poll as a background task; if it gets killed or times out anyway, just re-run it - queued feedback is never lost.\n\n`;
 
 const COMMAND_HELP = {
-  open: `Usage: itra <html-file> [--no-open] [--no-gate]\n\nOpen or resume an Itra Review session for an HTML artifact. Use --no-open when you need to ensure the server/session exists without opening another browser window. Use --no-gate to skip the open-time layout curtain for this browser open.\n`,
-  poll: `Usage: itra poll <html-file> [--agent-reply "..."]\n\nThis command long-polls indefinitely for queued user prompts and browser-reported layout_warnings, then returns them to the agent. It stays silent while it waits - that is normal, never kill it. Fix layout_warnings before involving the human. Do not pass --timeout-ms during normal agent use; it is for tests and debugging only. If your harness limits how long a foreground command may run, run the poll as a background task and wait for it to finish; if it still gets killed or times out, just re-run it - queued feedback is never lost. Use --agent-reply after applying prior feedback to display your response in Itra Review before waiting again.\n`,
-  end: `Usage: itra end <html-file>\n\nEnd an Itra Review session.\n`,
-  stop: `Usage: itra stop [--port <port>]\n\nShut down the background Itra Review server. The server also stops itself when no browser or poll has been connected for a while (ITRA_IDLE_TIMEOUT_MS, default 30m) and immediately when the last session ends with nothing connected.\n`,
-  topic: `Usage: itra topic new <html-file> "Topic name"\n\nCreate and switch to a new review topic for an active HTML artifact session.\n`,
-  part: `Usage: itra part new <html-file> "Part name"\n\nCreate and switch to a new focused part inside the active topic for an HTML artifact session.\n`,
-  snapshot: `Usage: itra snapshot <html-file>\n\nSave the current artifact HTML as the next retained version before applying feedback.\n`,
-  revise: `Usage: itra revise <html-file>\n\nAlias for snapshot in the first production slice. Use it before editing an artifact in response to feedback.\n`,
-  review: `Usage: itra review <html-file>\n\nGenerate a concise Itra Review Packet after editing an artifact.\n`,
-  playbook: `Usage: itra playbook [playbook_id]\n\nList focused artifact guidance playbooks, or show one playbook by ID. Known IDs: diagram, table, comparison, plan, code, input, slides.\n\n${PLAYBOOK_ROUTER_HELP}\n\nExamples:\n  itra playbook\n  itra playbook diagram\n  itra playbook input\n`,
-  design: `Usage: itra design\n\nShow a copy-pasteable CDN snippet for Tailwind CSS browser runtime v4 + DaisyUI v5 + themes, Mermaid diagram tooling, a content-to-playbook router, an optional layout safety CSS snippet, plus technical reference for DaisyUI components. ${PLAYBOOK_ROUTER_HELP} Itra artifacts stay portable HTML. This CDN snippet is the design fallback, not the default: inspect the subject project before falling back, and paste the layout safety CSS only when useful for dense nested grid/flex layouts, badges, wide fonts, or local media. The strict priority order is: (1) if the user asked for a specific look or named design system, follow that; (2) otherwise, match the design system of the project the artifact is about, not necessarily your current working directory. If the artifact previews, proposes, or mocks a specific app's UI, use that app's own design system; (3) only when both come up empty, prefer the Itra-recommended Tailwind + DaisyUI CDN snippet over hand-writing styles unless explicitly instructed otherwise by the user.\n`,
-  setup: `Usage: itra setup hooks\n\nInstall or repair agent SessionStart hooks for itra ambient context in Claude Code, Codex, OpenCode, and GitHub Copilot CLI. Restart your agent session afterward to receive the context.\n`,
-  server: `Usage: itra server [--port 4387] [--verbose]\n\nRun the local Itra Review server. Pass --verbose (or set ITRA_DEBUG=1) to log session and watcher events to stderr. Detached server output is appended to ~/.itra/server.log, or ITRA_STATE_DIR/server.log when set, for startup and crash diagnostics.\n\nITRA_HOST sets the bind address (default 127.0.0.1; a wildcard 0.0.0.0 or :: binds every interface). Binding beyond loopback exposes an unauthenticated server that can read and serve arbitrary local files to anything that can reach it, so only do so on a trusted network. ITRA_LINK_HOST sets the hostname written into generated session links (default: the bind address, or loopback when bound to a wildcard). ITRA_NO_OPEN=1 (or --no-open) suppresses the local browser launch.\n`,
+  open: `Usage: urek <html-file> [--no-open] [--no-gate]\n\nOpen or resume an Urek Review session for an HTML artifact. Use --no-open when you need to ensure the server/session exists without opening another browser window. Use --no-gate to skip the open-time layout curtain for this browser open.\n`,
+  poll: `Usage: urek poll <html-file> [--agent-reply "..."]\n\nThis command long-polls indefinitely for queued user prompts and browser-reported layout_warnings, then returns them to the agent. It stays silent while it waits - that is normal, never kill it. Fix layout_warnings before involving the human. Do not pass --timeout-ms during normal agent use; it is for tests and debugging only. If your harness limits how long a foreground command may run, run the poll as a background task and wait for it to finish; if it still gets killed or times out, just re-run it - queued feedback is never lost. Use --agent-reply after applying prior feedback to display your response in Urek Review before waiting again.\n`,
+  end: `Usage: urek end <html-file>\n\nEnd an Urek Review session.\n`,
+  stop: `Usage: urek stop [--port <port>]\n\nShut down the background Urek Review server. The server also stops itself when no browser or poll has been connected for a while (UREK_IDLE_TIMEOUT_MS, default 30m) and immediately when the last session ends with nothing connected.\n`,
+  topic: `Usage: urek topic new <html-file> "Topic name"\n\nCreate and switch to a new review topic for an active HTML artifact session.\n`,
+  part: `Usage: urek part new <html-file> "Part name"\n\nCreate and switch to a new focused part inside the active topic for an HTML artifact session.\n`,
+  snapshot: `Usage: urek snapshot <html-file>\n\nSave the current artifact HTML as the next retained version before applying feedback.\n`,
+  revise: `Usage: urek revise <html-file>\n\nAlias for snapshot in the first production slice. Use it before editing an artifact in response to feedback.\n`,
+  review: `Usage: urek review <html-file>\n\nGenerate a concise Urek Review Packet after editing an artifact.\n`,
+  playbook: `Usage: urek playbook [playbook_id]\n\nList focused artifact guidance playbooks, or show one playbook by ID. Known IDs: diagram, table, comparison, plan, code, input, slides.\n\n${PLAYBOOK_ROUTER_HELP}\n\nExamples:\n  urek playbook\n  urek playbook diagram\n  urek playbook input\n`,
+  design: `Usage: urek design\n\nShow a copy-pasteable CDN snippet for Tailwind CSS browser runtime v4 + DaisyUI v5 + themes, Mermaid diagram tooling, a content-to-playbook router, an optional layout safety CSS snippet, plus technical reference for DaisyUI components. ${PLAYBOOK_ROUTER_HELP} Urek artifacts stay portable HTML. This CDN snippet is the design fallback, not the default: inspect the subject project before falling back, and paste the layout safety CSS only when useful for dense nested grid/flex layouts, badges, wide fonts, or local media. The strict priority order is: (1) if the user asked for a specific look or named design system, follow that; (2) otherwise, match the design system of the project the artifact is about, not necessarily your current working directory. If the artifact previews, proposes, or mocks a specific app's UI, use that app's own design system; (3) only when both come up empty, prefer the Urek-recommended Tailwind + DaisyUI CDN snippet over hand-writing styles unless explicitly instructed otherwise by the user.\n`,
+  setup: `Usage: urek setup hooks\n\nInstall or repair agent SessionStart hooks for urek ambient context in Claude Code, Codex, OpenCode, and GitHub Copilot CLI. Restart your agent session afterward to receive the context.\n`,
+  server: `Usage: urek server [--port 4387] [--verbose]\n\nRun the local Urek Review server. Pass --verbose (or set UREK_DEBUG=1) to log session and watcher events to stderr. Detached server output is appended to ~/.urek/server.log, or UREK_STATE_DIR/server.log when set, for startup and crash diagnostics.\n\nUREK_HOST sets the bind address (default 127.0.0.1; a wildcard 0.0.0.0 or :: binds every interface). Binding beyond loopback exposes an unauthenticated server that can read and serve arburekry local files to anything that can reach it, so only do so on a trusted network. UREK_LINK_HOST sets the hostname written into generated session links (default: the bind address, or loopback when bound to a wildcard). UREK_NO_OPEN=1 (or --no-open) suppresses the local browser launch.\n`,
 };
 
 export { createDesignOutput };

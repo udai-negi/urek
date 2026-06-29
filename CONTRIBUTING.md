@@ -1,6 +1,6 @@
 # Contributing
 
-Itra is a local HTML artifact review CLI for agent workflows.
+Urek is a local HTML artifact review CLI for agent workflows.
 Read `AGENTS.md` and the linked design document before changing behavior.
 
 ## Development
@@ -22,4 +22,4 @@ Read `AGENTS.md` and the linked design document before changing behavior.
 ## Telemetry
 
 Telemetry must stay anonymous and best-effort.
-Users must be able to opt out with `ITRA_TELEMETRY=0`.
+Users must be able to opt out with `UREK_TELEMETRY=0`.

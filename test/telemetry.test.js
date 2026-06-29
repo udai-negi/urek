@@ -35,7 +35,7 @@ function createFetchSpy(options = {}) {
 
 test("telemetry can be disabled by environment", () => {
   const config = resolveTelemetryConfig({
-    env: { ITRA_TELEMETRY: "0" },
+    env: { UREK_TELEMETRY: "0" },
     buildHost: "https://build.example",
     buildWebsiteID: "build-id",
   });
@@ -46,8 +46,8 @@ test("telemetry can be disabled by environment", () => {
 test("telemetry uses env values before build-time defaults", () => {
   const config = resolveTelemetryConfig({
     env: {
-      ITRA_UMAMI_HOST: " https://env.example ",
-      ITRA_UMAMI_WEBSITE_ID: " env-id ",
+      UREK_UMAMI_HOST: " https://env.example ",
+      UREK_UMAMI_WEBSITE_ID: " env-id ",
     },
     buildHost: "https://build.example",
     buildWebsiteID: "build-id",
@@ -76,7 +76,7 @@ test("telemetry sends anonymous Umami event payloads", async () => {
     enabled: true,
     host: "https://a.example.com/umami/",
     websiteID: "site-1",
-    app: "itra",
+    app: "urek",
     version: "1.2.3",
     platform: "darwin",
     arch: "arm64",
@@ -90,11 +90,11 @@ test("telemetry sends anonymous Umami event payloads", async () => {
   assert.equal(requests[0].url, "https://a.example.com/umami/api/send");
   assert.equal(requests[0].method, "POST");
   assert.equal(requests[0].headers["Content-Type"], "application/json");
-  assert.match(requests[0].headers["User-Agent"], /^itra\/1\.2\.3 telemetry$/);
+  assert.match(requests[0].headers["User-Agent"], /^urek\/1\.2\.3 telemetry$/);
   assert.deepEqual(requests[0].body.payload.website, "site-1");
   assert.deepEqual(requests[0].body.payload.hostname, "cli");
-  assert.deepEqual(requests[0].body.payload.title, "Itra Review CLI");
-  assert.deepEqual(requests[0].body.payload.url, "app://itra/command");
+  assert.deepEqual(requests[0].body.payload.title, "Urek Review CLI");
+  assert.deepEqual(requests[0].body.payload.url, "app://urek/command");
   assert.deepEqual(requests[0].body.payload.name, "command");
   assert.deepEqual(requests[0].body.payload.data.command, "poll");
   assert.deepEqual(requests[0].body.payload.data.status, "success");
@@ -109,7 +109,7 @@ test("telemetry is best effort and never throws fetch failures", async () => {
     enabled: true,
     host: "https://a.example.com",
     websiteID: "site-1",
-    app: "itra",
+    app: "urek",
     version: "1.0.0",
     fetch: createFetchSpy({ throws: new Error("network down") }).fetch,
   });
@@ -124,7 +124,7 @@ test("telemetry close waits only up to the requested timeout", async () => {
     enabled: true,
     host: "https://a.example.com",
     websiteID: "site-1",
-    app: "itra",
+    app: "urek",
     version: "1.0.0",
     fetch,
   });

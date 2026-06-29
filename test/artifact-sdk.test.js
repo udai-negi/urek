@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { deriveItraQueueKey, isNativeInteractiveControl } from "../src/artifact-sdk.js";
+import { deriveUrekQueueKey, isNativeInteractiveControl } from "../src/artifact-sdk.js";
 
 function node(tag, attrs = {}, children = []) {
   const el = {
@@ -45,7 +45,7 @@ function matchesSelectorList(el, selectorList) {
 
 function matchesSelector(el, selector) {
   if (selector === "form" || selector === "fieldset") return el.tagName.toLowerCase() === selector;
-  if (selector === "[data-itra-question]") return el.getAttribute("data-itra-question") !== null;
+  if (selector === "[data-urek-question]") return el.getAttribute("data-urek-question") !== null;
   if (selector === "[contenteditable]:not([contenteditable='false'])") {
     const value = el.getAttribute("contenteditable");
     return value !== null && value !== "false";
@@ -78,73 +78,73 @@ test("isNativeInteractiveControl allows details as a text selection ancestor", (
   assert.equal(isNativeInteractiveControl(secondParagraph), false);
 });
 
-test("deriveItraQueueKey uses explicit queueKey first", () => {
+test("deriveUrekQueueKey uses explicit queueKey first", () => {
   const input = node("input", { type: "radio", name: "plan" });
 
-  assert.equal(deriveItraQueueKey(input, { queueKey: "deployment-plan" }), "deployment-plan");
+  assert.equal(deriveUrekQueueKey(input, { queueKey: "deployment-plan" }), "deployment-plan");
 });
 
-test("deriveItraQueueKey allows explicit empty queueKey to suppress derivation", () => {
+test("deriveUrekQueueKey allows explicit empty queueKey to suppress derivation", () => {
   const button = node("button");
-  node("section", { "data-itra-question": "deployment-plan" }, [button]);
+  node("section", { "data-urek-question": "deployment-plan" }, [button]);
 
-  assert.equal(deriveItraQueueKey(button, { queueKey: "" }), "");
+  assert.equal(deriveUrekQueueKey(button, { queueKey: "" }), "");
 });
 
-test("deriveItraQueueKey groups controls inside data-itra-question", () => {
+test("deriveUrekQueueKey groups controls inside data-urek-question", () => {
   const first = node("button");
   const second = node("button");
-  node("section", { "data-itra-question": "deployment-plan" }, [first, second]);
+  node("section", { "data-urek-question": "deployment-plan" }, [first, second]);
 
-  assert.equal(deriveItraQueueKey(first), "question:deployment-plan");
-  assert.equal(deriveItraQueueKey(second), "question:deployment-plan");
+  assert.equal(deriveUrekQueueKey(first), "question:deployment-plan");
+  assert.equal(deriveUrekQueueKey(second), "question:deployment-plan");
 });
 
-test("deriveItraQueueKey groups radio options by scoped group name", () => {
+test("deriveUrekQueueKey groups radio options by scoped group name", () => {
   const planA = node("input", { id: "plan-a", type: "radio", name: "plan", value: "A" });
   const planB = node("input", { id: "plan-b", type: "radio", name: "plan", value: "B" });
   node("form", { id: "deploy" }, [planA, planB]);
 
-  assert.equal(deriveItraQueueKey(planA), "radio:form:deploy:plan");
-  assert.equal(deriveItraQueueKey(planB), "radio:form:deploy:plan");
+  assert.equal(deriveUrekQueueKey(planA), "radio:form:deploy:plan");
+  assert.equal(deriveUrekQueueKey(planB), "radio:form:deploy:plan");
 });
 
-test("deriveItraQueueKey keeps same radio names independent across scopes", () => {
+test("deriveUrekQueueKey keeps same radio names independent across scopes", () => {
   const first = node("input", { type: "radio", name: "plan", value: "A" });
   const second = node("input", { type: "radio", name: "plan", value: "B" });
   node("form", { id: "deploy-one" }, [first]);
   node("form", { id: "deploy-two" }, [second]);
 
-  assert.notEqual(deriveItraQueueKey(first), deriveItraQueueKey(second));
+  assert.notEqual(deriveUrekQueueKey(first), deriveUrekQueueKey(second));
 });
 
-test("deriveItraQueueKey does not infer plain button grouping without question metadata", () => {
+test("deriveUrekQueueKey does not infer plain button grouping without question metadata", () => {
   const button = node("button");
 
-  assert.equal(deriveItraQueueKey(button), "");
+  assert.equal(deriveUrekQueueKey(button), "");
 });
 
-test("deriveItraQueueKey keys checkbox toggles per checkbox, not per group", () => {
+test("deriveUrekQueueKey keys checkbox toggles per checkbox, not per group", () => {
   const first = node("input", { type: "checkbox", name: "feature", value: "search" });
   const second = node("input", { type: "checkbox", name: "feature", value: "billing" });
   node("form", { id: "features" }, [first, second]);
 
-  assert.notEqual(deriveItraQueueKey(first), deriveItraQueueKey(second));
+  assert.notEqual(deriveUrekQueueKey(first), deriveUrekQueueKey(second));
 });
 
-test("deriveItraQueueKey does not collide checkbox default values", () => {
+test("deriveUrekQueueKey does not collide checkbox default values", () => {
   const first = node("input", { id: "search", type: "checkbox", name: "feature" });
   const second = node("input", { id: "billing", type: "checkbox", name: "feature" });
   first.value = "on";
   second.value = "on";
   node("form", { id: "features" }, [first, second]);
 
-  assert.notEqual(deriveItraQueueKey(first), deriveItraQueueKey(second));
+  assert.notEqual(deriveUrekQueueKey(first), deriveUrekQueueKey(second));
 });
 
-test("deriveItraQueueKey keys named selects as fields", () => {
+test("deriveUrekQueueKey keys named selects as fields", () => {
   const select = node("select", { name: "region" });
   node("form", { id: "deploy" }, [select]);
 
-  assert.equal(deriveItraQueueKey(select), "field:form:deploy:region");
+  assert.equal(deriveUrekQueueKey(select), "field:form:deploy:region");
 });

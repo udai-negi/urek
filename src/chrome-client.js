@@ -1,11 +1,11 @@
 /* global EventSource, document, location, window */
 
-const sessionDataElement = document.getElementById("itra-session");
+const sessionDataElement = document.getElementById("urek-session");
 const sessionData = JSON.parse(sessionDataElement?.textContent || "{}");
 const key = String(sessionData.key || "");
 const filePath = String(sessionData.file || "");
-const queueStorageKey = "itra:queued:" + key;
-const internalQueueKeyField = "_itraQueueKey";
+const queueStorageKey = "urek:queued:" + key;
+const internalQueueKeyField = "_urekQueueKey";
 const initialChat = Array.isArray(sessionData.initialChat) ? sessionData.initialChat : [];
 
 const frame = /** @type {HTMLIFrameElement} */ (document.getElementById("artifact"));
@@ -267,7 +267,7 @@ function postToFrame(message) {
 
 function requestSnapshot(action) {
   snapshotRequests.push(action);
-  postToFrame({ type: "itra:requestSnapshot" });
+  postToFrame({ type: "urek:requestSnapshot" });
 }
 
 function sendQueued(endAfter) {
@@ -370,7 +370,7 @@ function setLayoutGateCard(state) {
   }
 
   layoutGateTitle.innerHTML = "Checking layout.<br>One moment.";
-  layoutGateCopy.textContent = "Itra is waiting for fonts and final geometry before revealing this artifact.";
+  layoutGateCopy.textContent = "Urek is waiting for fonts and final geometry before revealing this artifact.";
 }
 
 function setLayoutGateActive(active) {
@@ -391,7 +391,7 @@ function forceRevealLayoutGate(reason) {
   if (reason === "manual") layoutGateManuallyBypassed = true;
   const bannerText =
     reason === "timeout"
-      ? "This surface may have layout issues. Itra revealed it after the safety timeout so review is never blocked."
+      ? "This surface may have layout issues. Urek revealed it after the safety timeout so review is never blocked."
       : "This surface may have layout issues. You chose to show it before the layout check passed.";
   revealLayoutGate({ showBanner: true, bannerText });
 }
@@ -469,7 +469,7 @@ async function endSession() {
   if (presenceBanner) presenceBanner.hidden = true;
   layoutGateManuallyBypassed = true;
   revealLayoutGate();
-  postToFrame({ type: "itra:setAnnotationMode", enabled: false });
+  postToFrame({ type: "urek:setAnnotationMode", enabled: false });
   endedOverlay.hidden = false;
 }
 
@@ -529,10 +529,10 @@ window.addEventListener("message", (event) => {
   if (event.source !== frame.contentWindow) return;
 
   const msg = event.data || {};
-  if (msg.type === "itra:queuePrompt") {
+  if (msg.type === "urek:queuePrompt") {
     enqueuePrompt(msg.prompt);
   }
-  if (msg.type === "itra:snapshot") {
+  if (msg.type === "urek:snapshot") {
     const snapshotAction = snapshotRequests.shift() || "submit";
     if (snapshotAction === "copy") {
       copyText(msg.snapshot || "");
@@ -541,15 +541,15 @@ window.addEventListener("message", (event) => {
       submitQueued();
     }
   }
-  if (msg.type === "itra:scroll") {
+  if (msg.type === "urek:scroll") {
     lastScroll = { x: Number(msg.x) || 0, y: Number(msg.y) || 0 };
   }
-  if (msg.type === "itra:layoutWarnings") {
+  if (msg.type === "urek:layoutWarnings") {
     handleLayoutWarningsForGate(msg.layout_warnings);
     submitLayoutWarnings(msg.layout_warnings).catch(() => {});
   }
-  if (msg.type === "itra:sendQueuedPrompts") sendQueued();
-  if (msg.type === "itra:endSession") endSession();
+  if (msg.type === "urek:sendQueuedPrompts") sendQueued();
+  if (msg.type === "urek:endSession") endSession();
 });
 
 loadFrame();
@@ -557,7 +557,7 @@ loadFrame();
 annotationSwitch.onclick = () => {
   annotation = !annotation;
   annotationSwitch.setAttribute("aria-pressed", String(annotation));
-  postToFrame({ type: "itra:setAnnotationMode", enabled: annotation });
+  postToFrame({ type: "urek:setAnnotationMode", enabled: annotation });
 };
 
 sendButton.onclick = () => sendQueued(false);
@@ -588,9 +588,9 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeMenus();
 });
 frame.addEventListener("load", () => {
-  postToFrame({ type: "itra:setAnnotationMode", enabled: annotation && !ended });
+  postToFrame({ type: "urek:setAnnotationMode", enabled: annotation && !ended });
   // Replay the pre-reload scroll position so hot reloads don't jump the artifact to the top.
-  postToFrame({ type: "itra:restoreScroll", x: lastScroll.x, y: lastScroll.y });
+  postToFrame({ type: "urek:restoreScroll", x: lastScroll.x, y: lastScroll.y });
 });
 
 initializeLayoutGate();
