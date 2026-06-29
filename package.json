@@ -1,15 +1,15 @@
 {
-  "name": "lavish-axi",
+  "name": "itra-axi",
   "version": "0.1.32",
   "packageManager": "pnpm@11.1.1",
-  "description": "HTML is the new markdown. Lavish is the new editor for your HTML artifacts.",
+  "description": "Itra is a local review surface for agent-made HTML artifacts.",
   "type": "module",
   "bin": {
-    "lavish-axi": "dist/cli.mjs"
+    "itra": "dist/cli.mjs"
   },
   "files": [
     "dist",
-    "skills/lavish",
+    "skills/itra",
     "lavish-editor-marketing/renders/lavish-editor-marketing.gif",
     "LICENSE",
     "README.md"
@@ -17,12 +17,12 @@
   "scripts": {
     "build": "node scripts/build.js",
     "build:skill": "node scripts/build-skill.js",
-    "check": "npm run build && npm run lint && npm run format:check && npm run typecheck && npm test && node scripts/build-skill.js --check",
+    "check": "pnpm run build && pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm test && node scripts/build-skill.js --check",
     "start": "node dist/cli.mjs",
     "lint": "eslint bin src test scripts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepack": "npm run build",
+    "prepack": "pnpm run build",
     "test": "node --test",
     "typecheck": "tsc --noEmit"
   },
@@ -53,17 +53,18 @@
     "cli",
     "html",
     "review",
-    "collaboration"
+    "collaboration",
+    "itra"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kunchenguid/lavish-axi.git"
+    "url": "git+https://github.com/udai1273/itra.git"
   },
   "bugs": {
-    "url": "https://github.com/kunchenguid/lavish-axi/issues"
+    "url": "https://github.com/udai1273/itra/issues"
   },
-  "homepage": "https://github.com/kunchenguid/lavish-axi#readme",
+  "homepage": "https://github.com/udai1273/itra#readme",
   "publishConfig": {
     "access": "public"
   }
