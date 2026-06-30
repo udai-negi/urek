@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.33](https://github.com/udai-negi/urek/compare/urek-axi-v0.1.32...urek-axi-v0.1.33) (2026-06-30)
+
+
+### Features
+
+* add itra workflow commands ([353e904](https://github.com/udai-negi/urek/commit/353e904e8c26b745d1c856b6f5eea2e2a5487ee0))
+* add precise click target metadata ([4501f8d](https://github.com/udai-negi/urek/commit/4501f8dc4e26fa9a726f92abb269794205a2ec23))
+* add topic version session state ([163531a](https://github.com/udai-negi/urek/commit/163531a650ed0287cb9fc2ab8d10c9ea15671c91))
+* revamp review browser surface with context, versions, and emerald theme ([996e4d5](https://github.com/udai-negi/urek/commit/996e4d5bee275962794bf8d9213196e5014f91b3))
+
 ## [0.1.32](https://github.com/kunchenguid/lavish-axi/compare/lavish-axi-v0.1.31...lavish-axi-v0.1.32) (2026-06-27)
 
 
