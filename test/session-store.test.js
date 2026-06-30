@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { SessionStore } from "../src/session-store.js";
+import { publicContext, SessionStore } from "../src/session-store.js";
 
 async function createStoreWithArtifact(prefix, filename, html = "<!doctype html><p>Hello</p>") {
   const dir = await mkdtemp(path.join(tmpdir(), prefix));
@@ -437,6 +437,90 @@ test("freeform user prompts are stored in session chat history", async () => {
       updated.chat.map((item) => [item.role, item.text]),
       [["user", "Please make this clearer"]],
     );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("setActive switches the active topic and falls back to a part in that topic", async () => {
+  const { dir, store, session } = await createStoreWithArtifact("urek-store-", "set-active-topic.html");
+  try {
+    await store.createTopic(session.key, "Landing page");
+    const updated = await store.setActive(session.key, { topic_id: "default" });
+
+    assert.equal(updated.active_topic_id, "default");
+    assert.equal(updated.active_part_id, "default");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("setActive switches the active version in both directions", async () => {
+  const { dir, store, session } = await createStoreWithArtifact("urek-store-", "set-active-version.html");
+  try {
+    await store.snapshot(session.key);
+
+    const toV1 = await store.setActive(session.key, { version_id: "v1" });
+    assert.equal(toV1.active_version_id, "v1");
+
+    const backToV0 = await store.setActive(session.key, { version_id: "v0" });
+    assert.equal(backToV0.active_version_id, "v0");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("setActive rejects unknown topic, part, or version ids without mutating state", async () => {
+  const { dir, store, session } = await createStoreWithArtifact("urek-store-", "set-active-invalid.html");
+  try {
+    assert.equal(await store.setActive(session.key, { topic_id: "missing" }), null);
+    assert.equal(await store.setActive(session.key, { part_id: "missing" }), null);
+    assert.equal(await store.setActive(session.key, { version_id: "v9" }), null);
+
+    const current = await store.findByKey(session.key);
+    assert.equal(current.active_topic_id, "default");
+    assert.equal(current.active_part_id, "default");
+    assert.equal(current.active_version_id, "v0");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("publicContext exposes context metadata but never version html", async () => {
+  const { dir, store, session } = await createStoreWithArtifact(
+    "urek-store-",
+    "public-context.html",
+    "<!doctype html><h1>Snapshot body</h1>",
+  );
+  try {
+    await store.snapshot(session.key);
+
+    const context = publicContext(await store.findByKey(session.key));
+    assert.equal(context.active_version_id, "v1");
+    assert.equal(context.versions.length, 1);
+    assert.equal(context.versions[0].id, "v1");
+    assert.ok(!("html" in context.versions[0]));
+    assert.equal(JSON.stringify(context).includes("Snapshot body"), false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("createReviewPacket persists the latest review for the browser", async () => {
+  const { dir, store, session } = await createStoreWithArtifact(
+    "urek-store-",
+    "review-persist.html",
+    "<!doctype html><h1>Reviewed</h1>",
+  );
+  try {
+    await store.snapshot(session.key);
+    await store.createReviewPacket(session.key);
+
+    const context = publicContext(await store.findByKey(session.key));
+    assert.ok(context.last_review);
+    assert.equal(context.last_review.version_from, "v0");
+    assert.equal(context.last_review.version_to, "v1");
+    assert.match(context.last_review.text, /Urek Review Packet/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

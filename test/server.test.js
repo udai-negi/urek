@@ -14,7 +14,7 @@ import {
   resolveWatchTarget,
   serve,
 } from "../src/server.js";
-import { canonicalFile, sessionKey } from "../src/session-store.js";
+import { canonicalFile, SessionStore, sessionKey } from "../src/session-store.js";
 
 async function chromeClientSource() {
   return readFile(new URL("../src/chrome-client.js", import.meta.url), "utf8");
@@ -334,7 +334,7 @@ test("chrome top bar follows the design mock wordmark and overflow menu treatmen
   const css = await chromeCssSource();
 
   assert.match(html, /class="brand-mark">Urek/);
-  assert.match(html, /class="brand-support">Editor/);
+  assert.match(html, /class="brand-support">Review/);
   assert.match(css, /font-family:var\(--font-serif\)/);
   assert.match(css, /letter-spacing:\.18em/);
   assert.match(html, /class="more-button" id="moreButton"/);
@@ -1786,4 +1786,243 @@ test("chrome client chat input sends on Enter and inserts newline on Shift+Enter
   assert.match(js, /event\.key === ["']Enter["'] && !event\.shiftKey/);
   assert.match(js, /event\.preventDefault\(\)/);
   assert.match(js, /sendQueued\(\)/);
+});
+
+test("chrome embeds the topic, part, and version context for the browser", () => {
+  const html = createChromeHtml({
+    key: "abc",
+    file: "/tmp/artifact.html",
+    topics: [{ id: "default", name: "General", created_at: "2026-06-30T00:00:00.000Z" }],
+    parts: [{ id: "default", topic_id: "default", name: "Main", created_at: "2026-06-30T00:00:00.000Z" }],
+    versions: [],
+    active_topic_id: "default",
+    active_part_id: "default",
+    active_version_id: "v0",
+  });
+
+  assert.match(html, /"context":/);
+  assert.match(html, /id="topicSwitch"/);
+  assert.match(html, /id="partSwitch"/);
+  assert.match(html, /id="versionChip"/);
+  assert.match(html, /id="tabVersions"/);
+  assert.match(html, /id="versionTimeline"/);
+});
+
+async function startEventStream(base, key, eventName) {
+  const controller = new AbortController();
+  const res = await fetch(`${base}/events/${key}`, { signal: controller.signal });
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  const pattern = new RegExp(`^event: ${eventName}\\ndata: (.+)\\n\\n`, "m");
+  let buffer = "";
+
+  return {
+    async next() {
+      const deadline = Date.now() + 1000;
+      while (true) {
+        const match = buffer.match(pattern);
+        if (match) {
+          buffer = buffer.replace(match[0], "");
+          return JSON.parse(match[1]);
+        }
+        const remaining = Math.max(1, deadline - Date.now());
+        const { value, done } = await Promise.race([
+          reader.read(),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error(`timed out waiting for ${eventName}`)), remaining),
+          ),
+        ]);
+        if (done) throw new Error(`${eventName} stream closed early`);
+        buffer += decoder.decode(value, { stream: true });
+      }
+    },
+    async close() {
+      controller.abort();
+      await reader.cancel().catch(() => {});
+    },
+  };
+}
+
+test("context routes create topics and parts and switch the active selection", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
+  const artifact = path.join(dir, "artifact.html");
+  await writeFile(artifact, "<!doctype html><html><body></body></html>");
+  const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
+  try {
+    const base = `http://127.0.0.1:${server.port}`;
+    const open = await fetch(`${base}/api/sessions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ file: artifact }),
+    });
+    const { key } = await open.json();
+
+    const topicRes = await fetch(`${base}/api/${key}/topics`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Landing page" }),
+    });
+    const topicBody = await topicRes.json();
+    assert.equal(topicRes.status, 200);
+    assert.equal(topicBody.context.active_topic_id, "topic-2");
+    assert.equal(topicBody.context.topics.at(-1).name, "Landing page");
+
+    const partRes = await fetch(`${base}/api/${key}/parts`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Hero" }),
+    });
+    const partBody = await partRes.json();
+    assert.equal(partBody.context.active_part_id, "part-3");
+
+    const activeRes = await fetch(`${base}/api/${key}/active`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ topic_id: "default" }),
+    });
+    const activeBody = await activeRes.json();
+    assert.equal(activeBody.context.active_topic_id, "default");
+
+    const missing = await fetch(`${base}/api/${key}/active`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ topic_id: "nope" }),
+    });
+    assert.equal(missing.status, 404);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("GET /api/:key/versions/:id serves stored snapshots and 404s unknown versions", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
+  const artifact = path.join(dir, "artifact.html");
+  const stateFile = path.join(dir, "state.json");
+  await writeFile(artifact, "<!doctype html><h1>Snapshot marker</h1>");
+  const server = await serve({ port: 0, stateFile, version: "9.9.9-test" });
+  try {
+    const base = `http://127.0.0.1:${server.port}`;
+    const open = await fetch(`${base}/api/sessions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ file: artifact }),
+    });
+    const { key } = await open.json();
+
+    // Snapshots are produced by the CLI/store; the server reads state.json fresh per request.
+    await new SessionStore(stateFile).snapshot(key);
+
+    const versionRes = await fetch(`${base}/api/${key}/versions/v1`);
+    assert.equal(versionRes.status, 200);
+    assert.match(versionRes.headers.get("content-type") || "", /text\/html/);
+    assert.match(await versionRes.text(), /Snapshot marker/);
+
+    const unknown = await fetch(`${base}/api/${key}/versions/v9`);
+    assert.equal(unknown.status, 404);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("initial context-sync carries context metadata without version html", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
+  const artifact = path.join(dir, "artifact.html");
+  const stateFile = path.join(dir, "state.json");
+  await writeFile(artifact, "<!doctype html><h1>Secret snapshot body</h1>");
+  const server = await serve({ port: 0, stateFile, version: "9.9.9-test" });
+  try {
+    const base = `http://127.0.0.1:${server.port}`;
+    const open = await fetch(`${base}/api/sessions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ file: artifact }),
+    });
+    const { key } = await open.json();
+    await new SessionStore(stateFile).snapshot(key);
+
+    const stream = await startEventStream(base, key, "context-sync");
+    try {
+      const context = await stream.next();
+      assert.equal(context.active_version_id, "v1");
+      assert.equal(context.versions.length, 1);
+      assert.equal(context.versions[0].id, "v1");
+      assert.equal("html" in context.versions[0], false);
+      assert.equal(JSON.stringify(context).includes("Secret snapshot body"), false);
+    } finally {
+      await stream.close();
+    }
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("context-sync fires over SSE after a topic is created", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
+  const artifact = path.join(dir, "artifact.html");
+  await writeFile(artifact, "<!doctype html><html><body></body></html>");
+  const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
+  try {
+    const base = `http://127.0.0.1:${server.port}`;
+    const open = await fetch(`${base}/api/sessions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ file: artifact }),
+    });
+    const { key } = await open.json();
+
+    const stream = await startEventStream(base, key, "context-sync");
+    try {
+      const initial = await stream.next();
+      assert.equal(initial.topics.length, 1);
+
+      await fetch(`${base}/api/${key}/topics`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Risk section" }),
+      });
+
+      const updated = await stream.next();
+      assert.equal(updated.active_topic_id, "topic-2");
+      assert.equal(updated.topics.at(-1).name, "Risk section");
+    } finally {
+      await stream.close();
+    }
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("chrome offers a close-tab control that keeps the session open for reopening", async () => {
+  const html = createChromeHtml({ key: "abc", file: "/tmp/artifact.html" });
+  const js = await chromeClientSource();
+
+  assert.match(html, /class="more-button close-tab" id="closeTab"/);
+  assert.match(html, /class="ended-overlay" id="closeOverlay" hidden/);
+  assert.match(html, /Reopen it anytime/);
+  assert.match(js, /function closeTab\(\)/);
+  assert.match(js, /window\.close\(\)/);
+  assert.match(js, /closeTabButton\.onclick = closeTab/);
+  // Closing the tab must not end the session, so the body never calls the end endpoint.
+  const closeBody = js.slice(js.indexOf("function closeTab"), js.indexOf("function closeTab") + 500);
+  assert.doesNotMatch(closeBody, /\/end/);
+});
+
+test("/chrome-fonts/wordmark.woff2 serves the bundled wordmark font", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "urek-serve-"));
+  const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.port}/chrome-fonts/wordmark.woff2`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type") || "", /font\/woff2/);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    // woff2 files start with the signature "wOF2".
+    assert.deepEqual([...bytes.slice(0, 4)], [0x77, 0x4f, 0x46, 0x32]);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
 });

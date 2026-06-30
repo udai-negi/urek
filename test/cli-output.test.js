@@ -759,12 +759,17 @@ test("local built CLI opens force a server restart while source and installed ru
 });
 
 test("shouldRestartServer reuses a server running the same version", () => {
+  assert.equal(shouldRestartServer("0.1.4", { ok: true, app: "urek", version: "0.1.4" }), false);
   assert.equal(shouldRestartServer("0.1.4", { ok: true, version: "0.1.4" }), false);
+});
+
+test("shouldRestartServer restarts same-version legacy upstream servers", () => {
+  assert.equal(shouldRestartServer("0.1.4", { ok: true, app: "lavish-axi", version: "0.1.4" }), true);
 });
 
 test("shouldRestartServer restarts same-version Urek servers when forced", () => {
   assert.equal(shouldRestartServer("0.1.4", { ok: true, app: "urek", version: "0.1.4" }, true), true);
-  assert.equal(shouldRestartServer("0.1.4", { ok: true, app: "other", version: "0.1.4" }, true), false);
+  assert.equal(shouldRestartServer("0.1.4", { ok: true, app: "other", version: "0.1.4" }, true), true);
 });
 
 test("shouldRestartServer restarts when the running server reports a different version", () => {

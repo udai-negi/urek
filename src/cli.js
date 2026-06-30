@@ -32,6 +32,8 @@ const COMMANDS = new Set([
 // SDK-reserved built-ins (e.g. `update`) must reach runAxiCli untouched; otherwise
 // the bare-arg normalization below would rewrite them into the hidden `open` command.
 const RESERVED = new Set(RESERVED_COMMANDS);
+const APP_ID = "urek";
+const CONTROLLED_APP_IDS = new Set([APP_ID, "lavish-axi"]);
 const DESCRIPTION =
   "Urek Review helps agents turn rich HTML artifacts into collaborative human review surfaces. Whenever you are about to give user a complex response that will be easier to understand via a rich / interactive page, consider using Urek Review. " +
   "First generate an interactive HTML artifact according to user request, then run `urek <html-file>` so the user can visually review it, annotate elements or selected text, queue prompts, and send feedback back through `urek poll`.";
@@ -703,7 +705,8 @@ async function ensureServer({ forceRestart = false } = {}) {
 // to step aside.
 export function shouldRestartServer(currentVersion, healthBody, forceRestart = false) {
   if (!healthBody || typeof healthBody !== "object") return false;
-  if (forceRestart && healthBody.app === "urek") return true;
+  if (typeof healthBody.app === "string" && healthBody.app !== APP_ID) return true;
+  if (forceRestart && healthBody.app === APP_ID) return true;
   if (typeof healthBody.version !== "string" || healthBody.version === "") return true;
   return healthBody.version !== currentVersion;
 }
@@ -720,13 +723,13 @@ function localSourceServerExists() {
 export function shouldKillProcessOnPort(currentVersion, healthBody) {
   if (!healthBody || typeof healthBody !== "object") return false;
   if (typeof healthBody.version !== "string" || healthBody.version === "") return true;
-  if (healthBody.app !== "urek") return false;
+  if (!CONTROLLED_APP_IDS.has(healthBody.app)) return false;
   return healthBody.version !== currentVersion;
 }
 
 async function canControlServerOnPort(port, healthBody, processMatchesUrek) {
   if (!healthBody || typeof healthBody !== "object") return false;
-  if (healthBody.app === "urek") return true;
+  if (CONTROLLED_APP_IDS.has(healthBody.app)) return true;
   if (typeof healthBody.version === "string" && healthBody.version !== "") return false;
   return processMatchesUrek(port);
 }

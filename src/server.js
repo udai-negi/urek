@@ -9,10 +9,11 @@ import express from "express";
 import { createArtifactSdk, deriveUrekQueueKey, isNativeInteractiveControl } from "./artifact-sdk.js";
 import { injectUrekSdk } from "./html-transform.js";
 import { bindHost, hostForUrl, linkHost } from "./paths.js";
-import { canonicalFile, SessionStore, sessionKey } from "./session-store.js";
+import { canonicalFile, publicContext, SessionStore, sessionKey } from "./session-store.js";
 
 const chromeClientUrl = new URL("./chrome-client.js", import.meta.url);
 const chromeCssUrl = new URL("./chrome.css", import.meta.url);
+const wordmarkFontUrl = new URL("./chrome-fonts/wordmark.woff2", import.meta.url);
 const designAssetUrls = {
   "daisyui.css": {
     packaged: new URL("./design/daisyui.css", import.meta.url),
@@ -65,10 +66,23 @@ export async function serve({
   const activePolls = new Map();
   const deliveredFeedback = new Set();
   const sseClients = new Set();
+  const contextSignatures = new Map();
   const verbose = debug || process.env.UREK_DEBUG === "1";
   const writeLog = typeof log === "function" ? log : (line) => process.stderr.write(`${line}\n`);
   const logEvent = verbose ? (line) => writeLog(`[urek] ${line}`) : null;
   let publicPort = port;
+  let stateWatcher = null;
+
+  // Broadcast topic/part/version/review context to connected chromes. Deduped by signature so the
+  // frequent state.json writes during normal feedback/poll handling do not spam context-sync.
+  function pushContext(key, session) {
+    if (!session) return;
+    const context = publicContext(session);
+    const signature = JSON.stringify(context);
+    if (contextSignatures.get(key) === signature) return;
+    contextSignatures.set(key, signature);
+    events.emit("context-sync", key, context);
+  }
 
   app.use(express.json({ limit: "2mb" }));
 
@@ -237,6 +251,81 @@ export async function serve({
     }
   });
 
+  app.post("/api/:key/topics", async (req, res, next) => {
+    try {
+      const session = await store.createTopic(req.params.key, String(req.body?.name || ""));
+      if (!session) {
+        res.status(404).json({ error: "session not found" });
+        return;
+      }
+      pushContext(req.params.key, session);
+      res.json({ status: "created", context: publicContext(session) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/:key/parts", async (req, res, next) => {
+    try {
+      const session = await store.createPart(req.params.key, String(req.body?.name || ""));
+      if (!session) {
+        res.status(404).json({ error: "session not found" });
+        return;
+      }
+      pushContext(req.params.key, session);
+      res.json({ status: "created", context: publicContext(session) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/:key/active", async (req, res, next) => {
+    try {
+      const body = req.body || {};
+      const selection = {};
+      if (body.topic_id !== undefined) selection.topic_id = String(body.topic_id);
+      if (body.part_id !== undefined) selection.part_id = String(body.part_id);
+      if (body.version_id !== undefined) selection.version_id = String(body.version_id);
+      const session = await store.setActive(req.params.key, selection);
+      if (!session) {
+        res.status(404).json({ error: "session or target not found" });
+        return;
+      }
+      pushContext(req.params.key, session);
+      res.json({ status: "updated", context: publicContext(session) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/:key/versions/:id", async (req, res, next) => {
+    try {
+      const session = await store.findByKey(req.params.key);
+      const version = session?.versions?.find((entry) => entry.id === req.params.id);
+      if (!version) {
+        res.status(404).send("Version not found");
+        return;
+      }
+      // Historical snapshots render inert: no SDK injection, so they cannot annotate or post back.
+      res.type("html").send(String(version.html || ""));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/:key/review", async (req, res, next) => {
+    try {
+      const session = await store.findByKey(req.params.key);
+      if (!session?.last_review) {
+        res.status(404).json({ error: "no review packet" });
+        return;
+      }
+      res.json(session.last_review);
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.post("/api/end", async (req, res, next) => {
     try {
       const file = await canonicalFile(req.body.file);
@@ -330,18 +419,26 @@ export async function serve({
           res.write(`event: agent-presence\ndata: ${JSON.stringify({ state })}\n\n`);
         }
       };
+      const sendContext = (key, context) => {
+        if (key === req.params.key) {
+          res.write(`event: context-sync\ndata: ${JSON.stringify(context)}\n\n`);
+        }
+      };
       res.write(`event: chat-sync\ndata: ${JSON.stringify({ chat: session?.chat || [] })}\n\n`);
+      res.write(`event: context-sync\ndata: ${JSON.stringify(publicContext(session) || {})}\n\n`);
       res.write(
         `event: agent-presence\ndata: ${JSON.stringify({ state: computePresence(req.params.key, activePolls, deliveredFeedback) })}\n\n`,
       );
       events.on("reload", sendReload);
       events.on("agent-reply", sendAgentReply);
       events.on("agent-presence", sendPresence);
+      events.on("context-sync", sendContext);
       req.on("close", () => {
         sseClients.delete(res);
         events.off("reload", sendReload);
         events.off("agent-reply", sendAgentReply);
         events.off("agent-presence", sendPresence);
+        events.off("context-sync", sendContext);
         refreshIdleTimer();
       });
     } catch (error) {
@@ -361,6 +458,21 @@ export async function serve({
     try {
       res.type("text/css").send(await readFile(chromeCssUrl, "utf8"));
     } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/chrome-fonts/wordmark.woff2", async (req, res, next) => {
+    try {
+      res.type("font/woff2");
+      res.set("cache-control", "public, max-age=31536000, immutable");
+      res.send(await readFile(wordmarkFontUrl));
+    } catch (error) {
+      if (error && error.code === "ENOENT") {
+        // Font is optional: the wordmark falls back to the serif stack when it is absent.
+        res.status(404).end();
+        return;
+      }
       next(error);
     }
   });
@@ -418,6 +530,10 @@ export async function serve({
       w.close().catch(() => {});
     }
     watchers.clear();
+    if (stateWatcher) {
+      stateWatcher.close().catch(() => {});
+      stateWatcher = null;
+    }
     httpServer.close(() => shutdownResolve());
     // Force-close keep-alive sockets so SSE / long-polls don't keep us alive.
     if (typeof httpServer.closeAllConnections === "function") {
@@ -465,6 +581,31 @@ export async function serve({
 
   // Arm the idle timer for a server that is spawned but never opens a session.
   refreshIdleTimer();
+
+  // CLI commands (`urek topic new`, `snapshot`, `review`, ...) mutate state.json in a separate
+  // process. Watch the store file so browser chromes reflect those changes live; pushContext
+  // dedupes by signature so unrelated writes (feedback/poll) do not emit context-sync.
+  let stateSyncTimer = null;
+  stateWatcher = chokidar.watch(stateFile, {
+    ignoreInitial: true,
+    awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 50 },
+  });
+  stateWatcher.on("all", () => {
+    clearTimeout(stateSyncTimer);
+    stateSyncTimer = setTimeout(async () => {
+      try {
+        for (const session of await store.listSessions()) {
+          pushContext(session.key, session);
+        }
+      } catch {
+        // ignore transient read races; the next write re-emits
+      }
+    }, 100);
+  });
+  stateWatcher.on("error", (error) => {
+    const message = error instanceof Error ? error.message : String(error);
+    logEvent?.(`state watch error message=${message}`);
+  });
 
   return {
     port: httpServer.address().port,
@@ -622,6 +763,11 @@ const chromeIcons = {
   ),
   send: chromeIcon('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/>', 14),
   caret: chromeIcon('<path d="m6 9 6 6 6-6"/>', 13, 2),
+  chevron: chromeIcon('<path d="m9 18 6-6-6-6"/>', 13, 2),
+  plus: chromeIcon('<path d="M12 5v14"/><path d="M5 12h14"/>', 13, 2),
+  history: chromeIcon('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>', 13),
+  back: chromeIcon('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>', 14, 2),
+  close: chromeIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', 15, 2),
 };
 
 // Display the path with the home directory shortened to "~", split so the directory part can
@@ -682,6 +828,7 @@ export function createChromeHtml(session, { layoutGateEnabled = true } = {}) {
     file: session.file,
     initialChat: session.chat || [],
     layoutGateEnabled,
+    context: publicContext(session),
   });
   const { head: pathHead, tail: pathTail } = displayPathParts(session.file);
   const bodyClass = layoutGateEnabled ? "urek layout-gate-active" : "urek";
@@ -692,12 +839,14 @@ export function createChromeHtml(session, { layoutGateEnabled = true } = {}) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Urek Review</title>
+<link rel="preload" href="/chrome-fonts/wordmark.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/chrome.css">
 </head>
 <body class="${bodyClass}">
-<div class="bar"><div class="brand"><span class="brand-mark">Urek</span><span class="brand-support">Editor</span></div><div class="spacer" aria-hidden="true"></div><button class="annotate-switch" id="annotation" type="button" aria-pressed="true"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span><span>Annotate</span></button><div class="more-wrap" id="moreWrap"><button class="more-button" id="moreButton" type="button" title="More" aria-haspopup="menu" aria-expanded="false">${chromeIcons.more}</button><div class="menu more-menu" id="moreMenu" hidden><div class="menu-head"><div class="menu-label">Editing</div><button class="menu-file" id="copyPath" type="button" title="Copy path · ${escapeHtml(session.file)}">${chromeIcons.file}<span class="menu-file-text"><span class="path-head">${escapeHtml(pathHead)}</span><span class="path-tail">${escapeHtml(pathTail)}</span></span><span class="copy-hint" id="copyHint"><span class="icon-copy">${chromeIcons.copy}</span><span class="icon-check">${chromeIcons.check}</span><span id="copyHintText">Copy</span></span></button></div><div class="menu-rule"></div><button class="menu-item" id="reloadArtifact" type="button">${chromeIcons.refresh}<span>Reload artifact</span></button><button class="menu-item" id="copySnapshot" type="button">${chromeIcons.camera}<span>Copy DOM snapshot</span></button><div class="menu-rule"></div><button class="menu-item danger" id="end" type="button">${chromeIcons.exit}<span>End session</span></button></div></div></div>
-<div class="layout"><div class="frame"><iframe id="artifact" sandbox="allow-scripts allow-forms allow-popups allow-downloads" data-artifact-src="/artifact/${session.key}/index.html"></iframe><div class="layout-issue-banner" id="layoutIssueBanner" hidden>This surface may have layout issues. Your agent has been notified.</div></div><aside class="panel"><h2>Conversation</h2><div class="chat" id="chatLog"></div><div class="composer"><div class="presence-banner" id="presenceBanner" hidden>Your agent is not listening. If this persists, ask your agent to poll for updates from Urek.</div><div class="annotation-pills" id="annotationPills"></div><textarea id="chatInput" placeholder="Write a message for the agent..."></textarea><div class="actions" id="sendActions"><span class="send-hint" id="sendHint" hidden>Write a message or annotate an element first.</span><div class="split"><button class="button send-main" id="send">Send to Agent</button><button class="button send-caret" id="sendCaret" type="button" title="Send options" aria-haspopup="menu" aria-expanded="false">${chromeIcons.caret}</button></div><div class="menu send-menu" id="sendMenu" hidden><button class="menu-item" id="sendFromMenu" type="button">${chromeIcons.send}<span>Send to Agent</span></button><button class="menu-item danger" id="sendAndEnd" type="button">${chromeIcons.exit}<span>Send &amp; end session</span></button></div></div></div></aside></div>
+<div class="bar"><div class="brand"><span class="brand-mark">Urek</span><span class="brand-support">Review</span></div><div class="context" id="contextBar"><div class="ctx-group" id="topicWrap"><button class="ctx-button" id="topicSwitch" type="button" aria-haspopup="menu" aria-expanded="false" title="Switch or create topic"><span class="ctx-label">Topic</span><span class="ctx-value" id="topicValue">General</span>${chromeIcons.caret}</button><div class="menu ctx-menu" id="topicMenu" hidden></div></div><span class="ctx-sep" aria-hidden="true">${chromeIcons.chevron}</span><div class="ctx-group" id="partWrap"><button class="ctx-button" id="partSwitch" type="button" aria-haspopup="menu" aria-expanded="false" title="Switch or create part"><span class="ctx-label">Part</span><span class="ctx-value" id="partValue">Main</span>${chromeIcons.caret}</button><div class="menu ctx-menu" id="partMenu" hidden></div></div><button class="ctx-version" id="versionChip" type="button" title="Active version - open Versions">v0</button></div><div class="spacer" aria-hidden="true"></div><button class="annotate-switch" id="annotation" type="button" aria-pressed="true"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span><span>Annotate</span></button><div class="more-wrap" id="moreWrap"><button class="more-button" id="moreButton" type="button" title="More" aria-haspopup="menu" aria-expanded="false">${chromeIcons.more}</button><div class="menu more-menu" id="moreMenu" hidden><div class="menu-head"><div class="menu-label">Editing</div><button class="menu-file" id="copyPath" type="button" title="Copy path · ${escapeHtml(session.file)}">${chromeIcons.file}<span class="menu-file-text"><span class="path-head">${escapeHtml(pathHead)}</span><span class="path-tail">${escapeHtml(pathTail)}</span></span><span class="copy-hint" id="copyHint"><span class="icon-copy">${chromeIcons.copy}</span><span class="icon-check">${chromeIcons.check}</span><span id="copyHintText">Copy</span></span></button></div><div class="menu-rule"></div><button class="menu-item" id="reloadArtifact" type="button">${chromeIcons.refresh}<span>Reload artifact</span></button><button class="menu-item" id="copySnapshot" type="button">${chromeIcons.camera}<span>Copy DOM snapshot</span></button><div class="menu-rule"></div><button class="menu-item danger" id="end" type="button">${chromeIcons.exit}<span>End session</span></button></div></div><button class="more-button close-tab" id="closeTab" type="button" title="Close this tab — keeps the session so you can reopen with urek">${chromeIcons.close}</button></div>
+<div class="layout"><div class="frame"><iframe id="artifact" sandbox="allow-scripts allow-forms allow-popups allow-downloads" data-artifact-src="/artifact/${session.key}/index.html"></iframe><div class="layout-issue-banner" id="layoutIssueBanner" hidden>This surface may have layout issues. Your agent has been notified.</div><div class="version-viewing-banner" id="versionViewingBanner" hidden>${chromeIcons.history}<span class="vv-label" id="versionViewingLabel">Viewing an earlier version</span><button class="button ghost vv-return" id="returnToCurrent" type="button">${chromeIcons.back}<span>Return to current</span></button></div></div><aside class="panel"><div class="panel-tabs" role="tablist"><button class="panel-tab active" id="tabConversation" type="button" role="tab" aria-selected="true">Conversation</button><button class="panel-tab" id="tabVersions" type="button" role="tab" aria-selected="false">Versions<span class="tab-count" id="versionCount" hidden>0</span></button></div><div class="pane conversation-pane" id="conversationPane"><div class="chat" id="chatLog"></div><div class="composer"><div class="presence-banner" id="presenceBanner" hidden>Your agent is not listening. If this persists, ask your agent to poll for updates from Urek.</div><div class="annotation-pills" id="annotationPills"></div><textarea id="chatInput" placeholder="Write a message for the agent..."></textarea><div class="actions" id="sendActions"><span class="send-hint" id="sendHint" hidden>Write a message or annotate an element first.</span><div class="split"><button class="button send-main" id="send">Send to Agent</button><button class="button send-caret" id="sendCaret" type="button" title="Send options" aria-haspopup="menu" aria-expanded="false">${chromeIcons.caret}</button></div><div class="menu send-menu" id="sendMenu" hidden><button class="menu-item" id="sendFromMenu" type="button">${chromeIcons.send}<span>Send to Agent</span></button><button class="menu-item danger" id="sendAndEnd" type="button">${chromeIcons.exit}<span>Send &amp; end session</span></button></div></div></div></div><div class="pane versions-pane" id="versionsPane" hidden><div class="review-card" id="reviewCard" hidden></div><div class="version-timeline" id="versionTimeline"></div><div class="versions-empty" id="versionsEmpty">No snapshots yet. Your agent captures a version with <code>urek snapshot</code> before each change, and they appear here.</div></div></aside></div>
 <div class="ended-overlay layout-gate-overlay" id="layoutGateOverlay"${layoutGateHidden}><div class="ended-card"><div class="ended-title" id="layoutGateTitle">Checking layout.<br>One moment.</div><p class="ended-copy" id="layoutGateCopy">Urek is waiting for fonts and final geometry before revealing this artifact.</p><button class="button ended-action" id="layoutGateAction" type="button">Show anyway</button></div></div>
+<div class="ended-overlay" id="closeOverlay" hidden><div class="ended-card"><div class="ended-title">You can close this tab.</div><p class="ended-copy">Your review session is saved. Reopen it anytime by running <span class="mono">urek</span> on this file in your terminal.</p><button class="button ended-action" id="closeStay" type="button">Stay in review</button></div></div>
 <div class="ended-overlay" id="endedOverlay" hidden><div class="ended-card"><div class="ended-title">Session ended.<br>Return to your agent to continue.</div><p class="ended-copy">${escapeHtml(session.file)}</p></div></div>
 <script id="urek-session" type="application/json">${sessionJson}</script>
 <script src="/chrome-client.js"></script>

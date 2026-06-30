@@ -106,6 +106,28 @@ The UI should make exact feedback feel seamless: click, type, send.
 The UI should make before and after states easy to inspect.
 The side panel should remain concise and useful, not noisy.
 
+## Browser Surface
+
+The browser chrome surfaces the Urek-specific context that the store already tracks: topics, parts, versions, and the latest review packet.
+The top bar shows a `Topic ▸ Part` breadcrumb plus an active version chip next to the `Urek Review` wordmark.
+The topic and part controls are dropdowns that both switch the active selection and create a new topic or part inline, so the user never has to leave the browser to reorganize the review.
+The right panel is split into a `Conversation` tab (the existing chat, composer, and annotation pills) and a `Versions` tab.
+The `Versions` tab renders a snapshot timeline plus the latest review packet card; selecting a snapshot loads that version into the artifact frame read-only behind a "Return to current" banner.
+Historical versions are served without the artifact SDK, so they are inert and cannot annotate or post feedback.
+A close control in the top bar dismisses the review tab and returns the user to the terminal without ending the session, so reopening with `urek <file.html>` brings the same review back; this is distinct from "End session", which terminates the review.
+All of this updates live: when the agent runs `urek topic new`, `urek part new`, `urek snapshot`, or `urek review` from the CLI, the breadcrumb, timeline, and review card refresh without a manual reload.
+
+The browser talks to the server through a small set of context endpoints, all of which reuse the existing session store methods:
+
+- `POST /api/:key/topics` with `{ name }` creates and activates a topic.
+- `POST /api/:key/parts` with `{ name }` creates and activates a part in the active topic.
+- `POST /api/:key/active` with `{ topic_id?, part_id?, version_id? }` switches the active selection.
+- `GET /api/:key/versions/:id` returns the stored snapshot HTML for read-only viewing.
+- `GET /api/:key/review` returns the persisted latest review packet.
+
+Live context updates ride a new `context-sync` Server-Sent Event on `/events/:key`; the server also sends `context-sync` on connect and watches the shared `state.json` so CLI-driven changes reach open browsers.
+The wordmark is set in Instrument Serif, self-hosted at `/chrome-fonts/wordmark.woff2` under the SIL Open Font License (see `src/chrome-fonts/OFL.txt`), and falls back to the serif stack when the font is unavailable.
+
 ## CLI Expectations
 
 Expected initial command surface:

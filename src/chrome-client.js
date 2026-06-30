@@ -38,6 +38,34 @@ const layoutIssueBanner = /** @type {HTMLDivElement} */ (document.getElementById
 const sendHint = /** @type {HTMLSpanElement} */ (document.getElementById("sendHint"));
 const artifactSrc = frame.dataset.artifactSrc || frame.getAttribute?.("data-artifact-src") || frame.src || "";
 
+const topicSwitch = /** @type {HTMLButtonElement} */ (document.getElementById("topicSwitch"));
+const topicMenu = /** @type {HTMLDivElement} */ (document.getElementById("topicMenu"));
+const topicValue = /** @type {HTMLSpanElement} */ (document.getElementById("topicValue"));
+const topicWrap = /** @type {HTMLDivElement} */ (document.getElementById("topicWrap"));
+const partSwitch = /** @type {HTMLButtonElement} */ (document.getElementById("partSwitch"));
+const partMenu = /** @type {HTMLDivElement} */ (document.getElementById("partMenu"));
+const partValue = /** @type {HTMLSpanElement} */ (document.getElementById("partValue"));
+const partWrap = /** @type {HTMLDivElement} */ (document.getElementById("partWrap"));
+const versionChip = /** @type {HTMLButtonElement} */ (document.getElementById("versionChip"));
+const tabConversation = /** @type {HTMLButtonElement} */ (document.getElementById("tabConversation"));
+const tabVersions = /** @type {HTMLButtonElement} */ (document.getElementById("tabVersions"));
+const versionCount = /** @type {HTMLSpanElement} */ (document.getElementById("versionCount"));
+const conversationPane = /** @type {HTMLDivElement} */ (document.getElementById("conversationPane"));
+const versionsPane = /** @type {HTMLDivElement} */ (document.getElementById("versionsPane"));
+const versionTimeline = /** @type {HTMLDivElement} */ (document.getElementById("versionTimeline"));
+const reviewCard = /** @type {HTMLDivElement} */ (document.getElementById("reviewCard"));
+const versionsEmpty = /** @type {HTMLDivElement} */ (document.getElementById("versionsEmpty"));
+const versionViewingBanner = /** @type {HTMLDivElement} */ (document.getElementById("versionViewingBanner"));
+const versionViewingLabel = /** @type {HTMLSpanElement} */ (document.getElementById("versionViewingLabel"));
+const returnToCurrentButton = /** @type {HTMLButtonElement} */ (document.getElementById("returnToCurrent"));
+const closeTabButton = /** @type {HTMLButtonElement} */ (document.getElementById("closeTab"));
+const closeOverlay = /** @type {HTMLDivElement} */ (document.getElementById("closeOverlay"));
+const closeStayButton = /** @type {HTMLButtonElement} */ (document.getElementById("closeStay"));
+
+let context = normalizeContext(sessionData.context);
+/** @type {string | null} */
+let viewingVersion = null;
+
 const queued = loadQueuedPrompts();
 let annotation = true;
 let ended = false;
@@ -156,6 +184,8 @@ function setMenuOpen(button, menu, open) {
 function closeMenus() {
   setMenuOpen(moreButton, moreMenu, false);
   setMenuOpen(sendCaret, sendMenu, false);
+  setMenuOpen(topicSwitch, topicMenu, false);
+  setMenuOpen(partSwitch, partMenu, false);
 }
 
 function toggleMenu(button, menu) {
@@ -490,9 +520,225 @@ function copyDomSnapshot() {
 }
 
 function resetFrame() {
+  if (viewingVersion) exitVersionView();
   startLayoutGateCycle();
   // The iframe is sandboxed, so reload by resetting the iframe URL from chrome.
   frame.src = artifactSrc || frame.src;
+}
+
+function normalizeContext(value) {
+  const ctx = value && typeof value === "object" ? value : {};
+  return {
+    topics: Array.isArray(ctx.topics) ? ctx.topics : [],
+    parts: Array.isArray(ctx.parts) ? ctx.parts : [],
+    versions: Array.isArray(ctx.versions) ? ctx.versions : [],
+    active_topic_id: String(ctx.active_topic_id || "default"),
+    active_part_id: String(ctx.active_part_id || "default"),
+    active_version_id: String(ctx.active_version_id || "v0"),
+    last_review: ctx.last_review && typeof ctx.last_review === "object" ? ctx.last_review : null,
+  };
+}
+
+function topicName(id) {
+  return context.topics.find((topic) => topic.id === id)?.name || "General";
+}
+
+function partName(id) {
+  return context.parts.find((part) => part.id === id)?.name || "Main";
+}
+
+function relativeTime(iso) {
+  const then = Date.parse(iso);
+  if (!Number.isFinite(then)) return "";
+  const mins = Math.round((Date.now() - then) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return mins + "m ago";
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return hrs + "h ago";
+  return Math.round(hrs / 24) + "d ago";
+}
+
+function setContext(raw) {
+  context = normalizeContext(raw);
+  renderContext();
+}
+
+function renderContext() {
+  topicValue.textContent = topicName(context.active_topic_id);
+  partValue.textContent = partName(context.active_part_id);
+  versionChip.textContent = context.active_version_id || "v0";
+  renderContextMenu(topicMenu, "topic", context.topics, context.active_topic_id);
+  const visibleParts = context.parts.filter((part) => !part.topic_id || part.topic_id === context.active_topic_id);
+  renderContextMenu(partMenu, "part", visibleParts, context.active_part_id);
+  renderVersions();
+  renderReview();
+}
+
+function renderContextMenu(menu, kind, items, activeId) {
+  const rows = items
+    .map(
+      (item) =>
+        '<button class="menu-item ctx-item' +
+        (item.id === activeId ? " active" : "") +
+        '" type="button" data-id="' +
+        escapeHtml(item.id) +
+        '"><span>' +
+        escapeHtml(item.name) +
+        "</span></button>",
+    )
+    .join("");
+  const label = kind === "topic" ? "New topic" : "New part";
+  menu.innerHTML =
+    rows +
+    '<div class="menu-rule"></div><div class="menu-create"><input class="menu-create-input" type="text" placeholder="' +
+    label +
+    '" maxlength="60"><button class="menu-create-add" type="button" aria-label="' +
+    label +
+    '">+</button></div>';
+}
+
+function renderVersions() {
+  const total = context.versions.length;
+  versionCount.textContent = String(total);
+  versionCount.hidden = total === 0;
+  versionsEmpty.hidden = total > 0;
+  const currentRow =
+    '<button class="version-row' +
+    (viewingVersion ? "" : " active") +
+    '" type="button" data-version="current"><span class="version-id">Current</span><span class="version-meta">Live draft</span></button>';
+  const rows = context.versions
+    .slice()
+    .reverse()
+    .map(
+      (version) =>
+        '<button class="version-row' +
+        (viewingVersion === version.id ? " active" : "") +
+        '" type="button" data-version="' +
+        escapeHtml(version.id) +
+        '"><span class="version-id">' +
+        escapeHtml(version.id) +
+        '</span><span class="version-meta">' +
+        escapeHtml(topicName(version.topic_id)) +
+        " · " +
+        escapeHtml(partName(version.part_id)) +
+        '</span><span class="version-time">' +
+        escapeHtml(relativeTime(version.created_at)) +
+        "</span></button>",
+    )
+    .join("");
+  versionTimeline.innerHTML = currentRow + rows;
+}
+
+function renderReview() {
+  const review = context.last_review;
+  if (!review) {
+    reviewCard.hidden = true;
+    reviewCard.innerHTML = "";
+    return;
+  }
+  reviewCard.hidden = false;
+  reviewCard.innerHTML =
+    '<div class="review-head"><span class="review-title">Latest review</span><span class="review-transition">' +
+    escapeHtml(review.version_from || "v0") +
+    " → " +
+    escapeHtml(review.version_to || "") +
+    '</span></div><pre class="review-text">' +
+    escapeHtml(review.text || "") +
+    "</pre>";
+}
+
+async function postActive(selection) {
+  const response = await fetch("/api/" + key + "/active", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(selection),
+  });
+  if (!response.ok) return;
+  const data = await response.json();
+  if (data && data.context) setContext(data.context);
+}
+
+async function postCreate(kind, name) {
+  const response = await fetch("/api/" + key + "/" + (kind === "topic" ? "topics" : "parts"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  if (!response.ok) return;
+  const data = await response.json();
+  if (data && data.context) setContext(data.context);
+}
+
+function onContextMenuClick(event, kind) {
+  const target = /** @type {HTMLElement} */ (event.target);
+  const item = /** @type {HTMLElement | null} */ (target.closest(".ctx-item"));
+  if (item) {
+    const id = item.dataset.id;
+    closeMenus();
+    if (id) postActive(kind === "topic" ? { topic_id: id } : { part_id: id });
+    return;
+  }
+  if (target.closest(".menu-create-add")) {
+    submitCreateFromMenu(kind);
+  }
+}
+
+function onContextMenuKeydown(event, kind) {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    submitCreateFromMenu(kind);
+  }
+}
+
+function submitCreateFromMenu(kind) {
+  const menu = kind === "topic" ? topicMenu : partMenu;
+  const input = /** @type {HTMLInputElement | null} */ (menu.querySelector(".menu-create-input"));
+  const name = String(input?.value || "").trim();
+  if (!name) {
+    input?.focus();
+    return;
+  }
+  closeMenus();
+  postCreate(kind, name);
+}
+
+function viewVersion(id) {
+  viewingVersion = id;
+  versionViewingLabel.textContent = "Viewing " + id + " · read-only";
+  versionViewingBanner.hidden = false;
+  frame.src = "/api/" + key + "/versions/" + encodeURIComponent(id);
+  renderVersions();
+}
+
+function exitVersionView() {
+  viewingVersion = null;
+  versionViewingBanner.hidden = true;
+  renderVersions();
+}
+
+function returnToCurrent() {
+  exitVersionView();
+  frame.src = artifactSrc || frame.src;
+}
+
+function switchTab(name) {
+  const versions = name === "versions";
+  conversationPane.hidden = versions;
+  versionsPane.hidden = !versions;
+  tabConversation.classList.toggle("active", !versions);
+  tabVersions.classList.toggle("active", versions);
+  tabConversation.setAttribute("aria-selected", String(!versions));
+  tabVersions.setAttribute("aria-selected", String(versions));
+}
+
+function closeTab() {
+  // Closing keeps the session: it is deliberately NOT an end. Show the safe-to-close screen, then
+  // ask the browser to close its own tab. Browsers often refuse window.close() for tabs they opened
+  // themselves, so the overlay stays as a clear "return to your terminal" state and the user can
+  // reopen the review anytime by running `urek <file>`.
+  closeMenus();
+  if (closeOverlay) closeOverlay.hidden = false;
+  window.close();
 }
 
 function loadFrame() {
@@ -579,10 +825,34 @@ endButton.onclick = () => {
   closeMenus();
   endSession();
 };
+topicSwitch.onclick = () => toggleMenu(topicSwitch, topicMenu);
+partSwitch.onclick = () => toggleMenu(partSwitch, partMenu);
+topicMenu.addEventListener("click", (event) => onContextMenuClick(event, "topic"));
+partMenu.addEventListener("click", (event) => onContextMenuClick(event, "part"));
+topicMenu.addEventListener("keydown", (event) => onContextMenuKeydown(event, "topic"));
+partMenu.addEventListener("keydown", (event) => onContextMenuKeydown(event, "part"));
+tabConversation.onclick = () => switchTab("conversation");
+tabVersions.onclick = () => switchTab("versions");
+versionChip.onclick = () => switchTab("versions");
+returnToCurrentButton.onclick = returnToCurrent;
+closeTabButton.onclick = closeTab;
+closeStayButton.onclick = () => {
+  if (closeOverlay) closeOverlay.hidden = true;
+};
+versionTimeline.addEventListener("click", (event) => {
+  const target = /** @type {HTMLElement} */ (event.target);
+  const row = /** @type {HTMLElement | null} */ (target.closest(".version-row"));
+  if (!row) return;
+  const id = row.dataset.version;
+  if (!id || id === "current") returnToCurrent();
+  else viewVersion(id);
+});
 document.addEventListener("mousedown", (event) => {
   const target = /** @type {Node} */ (event.target);
   if (!moreMenu.hidden && !moreWrap.contains(target)) setMenuOpen(moreButton, moreMenu, false);
   if (!sendMenu.hidden && !sendActions.contains(target)) setMenuOpen(sendCaret, sendMenu, false);
+  if (!topicMenu.hidden && !topicWrap.contains(target)) setMenuOpen(topicSwitch, topicMenu, false);
+  if (!partMenu.hidden && !partWrap.contains(target)) setMenuOpen(partSwitch, partMenu, false);
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeMenus();
@@ -601,7 +871,9 @@ events.addEventListener("chrome-reload", () => reloadAfterServerRestart());
 events.addEventListener("agent-reply", (event) => addChat("agent", JSON.parse(event.data).text));
 events.addEventListener("chat-sync", (event) => syncChat(JSON.parse(event.data).chat || []));
 events.addEventListener("agent-presence", (event) => setAgentPresence(JSON.parse(event.data).state));
+events.addEventListener("context-sync", (event) => setContext(JSON.parse(event.data)));
 
 render();
+renderContext();
 initialChat.forEach((item) => addChat(item.role, item.text));
 setAgentPresence("waiting");

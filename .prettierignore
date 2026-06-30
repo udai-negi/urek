@@ -1,6 +1,7 @@
 dist
 node_modules
 .urek
+src/chrome-fonts
 urek-code-review.html
 docs/superpowers/plans
 package-lock.json

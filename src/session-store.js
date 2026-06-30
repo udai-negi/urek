@@ -49,6 +49,7 @@ export class SessionStore {
       active_topic_id: existing.active_topic_id || topics[0]?.id || "default",
       active_part_id: existing.active_part_id || parts[0]?.id || "default",
       active_version_id: existing.active_version_id || "v0",
+      last_review: existing.last_review || null,
       updated_at: now,
     };
     state.sessions[key] = session;
@@ -158,7 +159,53 @@ export class SessionStore {
       "Inspect:",
       "- Review the active topic and part in the browser",
     ].join("\n");
+    const now = new Date().toISOString();
+    session.last_review = {
+      text,
+      version_from: previousVersion,
+      version_to: currentVersion,
+      topic_id: session.active_topic_id || "default",
+      part_id: session.active_part_id || "default",
+      created_at: now,
+    };
+    session.updated_at = now;
+    await this.writeState(state);
     return { text };
+  }
+
+  /**
+   * @param {string} key
+   * @param {{ topic_id?: string, part_id?: string, version_id?: string }} [selection]
+   */
+  async setActive(key, { topic_id, part_id, version_id } = {}) {
+    const state = await this.readState();
+    const session = state.sessions[key];
+    if (!session) {
+      return null;
+    }
+    ensureSessionContext(session);
+    if (topic_id !== undefined) {
+      if (!session.topics.some((topic) => topic.id === topic_id)) return null;
+      session.active_topic_id = topic_id;
+      const firstPart = session.parts.find((part) => part.topic_id === topic_id);
+      if (
+        firstPart &&
+        !session.parts.some((part) => part.id === session.active_part_id && part.topic_id === topic_id)
+      ) {
+        session.active_part_id = firstPart.id;
+      }
+    }
+    if (part_id !== undefined) {
+      if (!session.parts.some((part) => part.id === part_id)) return null;
+      session.active_part_id = part_id;
+    }
+    if (version_id !== undefined) {
+      if (version_id !== "v0" && !session.versions.some((version) => version.id === version_id)) return null;
+      session.active_version_id = version_id;
+    }
+    session.updated_at = new Date().toISOString();
+    await this.writeState(state);
+    return session;
   }
 
   async queuePrompts(key, payload) {
@@ -292,6 +339,36 @@ export async function canonicalFile(file) {
 
 export function sessionKey(file) {
   return crypto.createHash("sha256").update(file).digest("hex").slice(0, 16);
+}
+
+export function publicContext(session) {
+  if (!session) return null;
+  const topics = Array.isArray(session.topics) ? session.topics : [];
+  const parts = Array.isArray(session.parts) ? session.parts : [];
+  const versions = Array.isArray(session.versions) ? session.versions : [];
+  return {
+    topics: topics.map((topic) => ({
+      id: topic.id,
+      name: topic.name,
+      created_at: topic.created_at,
+    })),
+    parts: parts.map((part) => ({
+      id: part.id,
+      topic_id: part.topic_id,
+      name: part.name,
+      created_at: part.created_at,
+    })),
+    versions: versions.map((version) => ({
+      id: version.id,
+      topic_id: version.topic_id,
+      part_id: version.part_id,
+      created_at: version.created_at,
+    })),
+    active_topic_id: session.active_topic_id || "default",
+    active_part_id: session.active_part_id || "default",
+    active_version_id: session.active_version_id || "v0",
+    last_review: session.last_review || null,
+  };
 }
 
 function normalizePrompt(prompt) {
